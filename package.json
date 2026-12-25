@@ -1,0 +1,17 @@
+{
+  "name": "okey101",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Linkle girilen, dört kişilik 101 Okey masası",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}
