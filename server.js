@@ -19,6 +19,7 @@ const KOPUK = 15000 / HIZ, ARA = 45000 / HIZ, BASLA = 3000 / HIZ, EK = 30000, OM
 const DOSYA = {
   '/index.html': 'text/html', '/stil.css': 'text/css', '/istemci.js': 'text/javascript',
   '/kurallar.js': 'text/javascript', '/simge.svg': 'image/svg+xml', '/ortam.mp3': 'audio/mpeg',
+  '/sahte-okey.png': 'image/png',
 };
 const sunucu = http.createServer(async (req, res) => {
   const yol = req.url.split('?')[0];
@@ -27,10 +28,10 @@ const sunucu = http.createServer(async (req, res) => {
   if (req.method !== 'GET' || !DOSYA[ad]) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Sayfa bulunamadı'); }
   try {
     const b = await readFile(path.join(KOK, 'public', ad));
-    const sesMi = ad.endsWith('.mp3');
+    const sesMi = ad.endsWith('.mp3'), kalici = sesMi || ad.endsWith('.png');
     const hdr = {
-      'content-type': DOSYA[ad] + (sesMi ? '' : '; charset=utf-8'),
-      'cache-control': sesMi ? 'public, max-age=86400' : 'no-cache',
+      'content-type': DOSYA[ad] + (kalici ? '' : '; charset=utf-8'),
+      'cache-control': kalici ? 'public, max-age=86400' : 'no-cache',
       'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
       'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' ws: wss:; frame-ancestors 'none'",
     };
