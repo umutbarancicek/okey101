@@ -105,6 +105,49 @@ test('puanlar: elden, okeyle, çiftle, açmış ve açmamış', () => {
   assert.deepEqual(g.sonuc.satir.map(x => x.puan), [-101, 3, 0, 202], 'eşi bitiren yazmaz');
 });
 
+test('yerde okey yerine konan taş da işlek sayılır ve +101 ceza yer', () => {
+  const sari10 = T(3, 10);
+  const g = kur({ cezali: true, okeyAlma: true }, [[sari10, T(0, 1)], [T(0, 2)], [T(0, 3)], [T(0, 4)]]);
+  g.acti = ['seri', 'seri', null, null];
+  g.perler = [{ no: 1, s: 1, ...K.perMi([T(3, 9), J, T(3, 11), T(3, 12)], okey) }];
+  assert.equal(K.islekMi(sari10, g.perler, okey, true), true);
+  assert.equal(K.islekMi(sari10, g.perler, okey, false), false);
+  O.at(g, 0, sari10);
+  assert.equal(g.faul[0], 101);
+});
+
+test('yandan taş alıp açarsa atan kişi +101 ceza yer; geri alınca ceza kalkar', () => {
+  const e = D(); e[0] = [T(3, 9), T(0, 8)];
+  e[1] = [T(1, 11), T(1, 12), T(1, 13), T(2, 11), T(2, 12), T(2, 13), T(3, 10), T(3, 11), T(0, 2)];
+  const g = kur({ cezali: true }, e);
+  O.at(g, 0, T(3, 9));
+  O.yandanAl(g, 1);
+  O.indir(g, 1, 'seri', [[T(1, 11), T(1, 12), T(1, 13)], [T(2, 11), T(2, 12), T(2, 13)], [T(3, 9), T(3, 10), T(3, 11)]]);
+  assert.equal(g.faul[0], 101);
+  O.geriAl(g, 1);
+  assert.equal(g.faul[0], 0);
+  // Cezasız masada ceza yazmaz
+  const g2 = kur({ cezali: false }, e);
+  O.at(g2, 0, T(3, 9));
+  O.yandanAl(g2, 1);
+  O.indir(g2, 1, 'seri', [[T(1, 11), T(1, 12), T(1, 13)], [T(2, 11), T(2, 12), T(2, 13)], [T(3, 9), T(3, 10), T(3, 11)]]);
+  assert.equal(g2.faul[0], 0);
+});
+
+test('gösterge tek başına çift sayılır ve çift açılabilir', () => {
+  const gost = T(0, 4), gostEsi = T(0, 4, 1); // okey kırmızı 5, gösterge kırmızı 4
+  assert.equal(K.gostergeEsiMi(gostEsi, gost, okey), true);
+  assert.equal(K.gostergeEsiMi(T(1, 4), gost, okey), false);
+  assert.ok(K.ciftMi([gostEsi], okey, gost));
+  assert.equal(K.ciftMi([gostEsi], okey, null), null);
+  const ciftler = [[T(1, 1), T(1, 1, 1)], [T(1, 2), T(1, 2, 1)], [T(1, 3), T(1, 3, 1)], [T(1, 6), T(1, 6, 1)], [gostEsi]];
+  const e = D(); e[0] = [...ciftler.flat(), T(2, 9)];
+  const g = kur({}, e); g.gosterge = gost;
+  assert.equal(K.enIyiCiftler([...ciftler.flat(), J], okey, { gosterge: gost }).ciftler.length, 5);
+  O.indir(g, 0, 'cift', ciftler);
+  assert.equal(g.acti[0], 'cift');
+});
+
 test('cezalar: okey ve işlek taş atmak', () => {
   let e = D(); e[0] = [...AC.flat(), T(1, 10), J, T(0, 9)];
   let g = kur({}, e); O.indir(g, 0, 'seri', AC); O.at(g, 0, T(1, 10)); assert.equal(g.faul[0], 101);
@@ -164,7 +207,7 @@ test('bilgisayarlar arası maçlar: taş kaybolmaz, takılmaz', () => {
       for (const o of g.olay) if (o.no > no) { if (o.tur === 'ceza') ist.ceza++; if (o.tur === 'okeyal') ist.okeyal++; }
       const hepsi = [g.gosterge, ...g.deste, ...g.eller.flat(), ...g.atik.flat(), ...g.perler.flatMap(p => p.taslar.map(t => t.id))];
       assert.equal(hepsi.length, 106); assert.equal(new Set(hepsi).size, 106);
-      for (const p of g.perler) assert.ok((p.tip === 'cift' ? K.ciftMi : K.perMi)(p.taslar.map(t => t.id), g.okey), 'masada bozuk per');
+      for (const p of g.perler) assert.ok((p.tip === 'cift' ? K.ciftMi : K.perMi)(p.taslar.map(t => t.id), g.okey, g.gosterge), 'masada bozuk per');
       if (g.sonuc && !g.sonuc.iptal) { ist.el++; g.sonuc.bitiren == null ? ist.deste++ : ist.bitis++; ist.acan += g.acti.filter(Boolean).length; ist.cift += g.acti.filter(a => a === 'cift').length; }
     }
     assert.equal(g.tablo.length, 5);

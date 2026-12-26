@@ -64,8 +64,19 @@ export function perMi(ids, okey) {
   return a || b;
 }
 
-/** İki taş çift mi? Okey her taşla çift olur. */
-export function ciftMi(ids, okey) {
+/** Taş, bu eldeki göstergenin (masada açık olan taşın) eldeki eşi mi? */
+export function gostergeEsiMi(id, gosterge, okey) {
+  if (gosterge == null || id >= 104) return false;
+  const t = tas(id, okey), g = tas(gosterge, { n: 0, c: -1 });
+  return !t.joker && !t.sahte && t.n === g.n && t.c === g.c;
+}
+
+/** İki taş çift mi? Okey her taşla çift olur; göstergenin eşi tek başına çift sayılır. */
+export function ciftMi(ids, okey, gosterge = null) {
+  if (ids.length === 1 && gostergeEsiMi(ids[0], gosterge, okey)) {
+    const t = tas(ids[0], okey);
+    return { tip: 'cift', taslar: [{ id: t.id, n: t.n, c: t.c, joker: false, gosterge: true }], deger: 0 };
+  }
   if (ids.length !== 2) return null;
   const [a, b] = ids.map(i => tas(i, okey));
   if (!(a.joker || b.joker || (a.n === b.n && a.c === b.c))) return null;
@@ -110,7 +121,7 @@ export function okeyAlinir(id, per, okey) {
   return per.taslar.findIndex(x => x.joker);
 }
 
-export const islekMi = (id, perler, okey) => perler.some(p => islenir(id, p, okey));
+export const islekMi = (id, perler, okey, okeyAlma = true) => perler.some(p => islenir(id, p, okey) || (okeyAlma && okeyAlinir(id, p, okey) >= 0));
 
 /**
  * Eldeki taşlardan toplamı en yüksek perleri bulur.
@@ -180,12 +191,13 @@ export function enIyiPerler(ids, okey, { sart = null, bitir = false } = {}) {
   return { perler, deger, sartOldu: sart == null || perler.some(p => p.includes(sart)) };
 }
 
-/** Eldeki en çok çift. Okeyler en son, en yüksek tek taşla eşlenir. */
-export function enIyiCiftler(ids, okey, { sart = null } = {}) {
+/** Eldeki en çok çift. Okeyler en son, en yüksek tek taşla eşlenir. Gösterge tek başına çift sayılır. */
+export function enIyiCiftler(ids, okey, { sart = null, gosterge = null } = {}) {
   const m = new Map(), jok = [], ciftler = [];
   for (const id of ids) {
     const t = tas(id, okey);
     if (t.joker) { jok.push(id); continue; }
+    if (gostergeEsiMi(id, gosterge, okey)) { ciftler.push([id]); continue; }
     const k = t.n * 4 + t.c;
     if (!m.has(k)) m.set(k, []);
     m.get(k).push(id);

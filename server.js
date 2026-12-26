@@ -40,7 +40,7 @@ const sunucu = http.createServer(async (req, res) => {
 const masalar = new Map();
 const BOT_AD = ['Nermin', 'Rıfat', 'Şükran', 'Cemal'];
 const HARF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const kisi = (ad, bot = false) => ({ ad, bot, anahtar: bot ? null : randomBytes(16).toString('hex'), uzakta: false, kacirdi: 0, koptu: 0 });
+const kisi = (ad, bot = false) => ({ ad, bot, anahtar: bot ? null : randomBytes(16).toString('hex'), uzakta: false, kacirdi: 0, koptu: 0, sustur: 0, mesajlar: [] });
 const soketler = new Map();                                    // masa kodu -> [Set x4]
 const bagli = (m, s) => (soketler.get(m.kod)?.[s].size || 0) > 0;
 const insanVar = m => m.koltuk.some((k, s) => k && !k.bot && bagli(m, s));
@@ -230,7 +230,23 @@ wss.on('connection', ws => {
       if (d.t === 'kalk') return kaldir(m, s, null);
       if (d.t === 'sohbet') {
         const x = String(d.metin ?? '').replace(/[\p{Cc}\s]+/gu, ' ').trim().slice(0, 200);
-        if (x && simdi - ws.sz > 500) { ws.sz = simdi; sohbet(m, s, x); }
+        if (!x) return;
+        const k = m.koltuk[s];
+        if (k.sustur > simdi) {
+          const kalanSn = Math.ceil((k.sustur - simdi) / 1000);
+          return yolla(ws, { t: 'hata', metin: `Spam yaptığın için sohbetten susturuldun (${kalanSn} sn kaldı).` });
+        }
+        k.mesajlar = (k.mesajlar || []).filter(m2 => simdi - m2.z < 15000);
+        const hizli = k.mesajlar.filter(m2 => simdi - m2.z < 10000).length + 1 >= 5;
+        const ayni = k.mesajlar.slice(-2).length === 2 && k.mesajlar.slice(-2).every(m2 => m2.metin === x);
+        if (hizli || ayni) {
+          k.sustur = simdi + 60000 / HIZ;
+          k.mesajlar = [];
+          sohbet(m, null, `${k.ad} spam yaptığı için 1 dk susturuldu`);
+          return yolla(ws, { t: 'hata', metin: 'Art arda mesaj attığın için sohbetten 1 dk susturuldun.' });
+        }
+        k.mesajlar.push({ z: simdi, metin: x });
+        sohbet(m, s, x);
         return;
       }
       const k = m.koltuk[s];

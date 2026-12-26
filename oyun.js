@@ -62,7 +62,7 @@ function turBasla(g, s, asama) {
   g.kayit = asama === 'oyna' ? kayitAl(g) : null;
 }
 
-const kayitAl = g => JSON.stringify({ eller: g.eller, perler: g.perler, perNo: g.perNo, acti: g.acti, acislar: g.acislar, yandan: g.yandan });
+const kayitAl = g => JSON.stringify({ eller: g.eller, perler: g.perler, perNo: g.perNo, acti: g.acti, acislar: g.acislar, yandan: g.yandan, faul: g.faul });
 
 /** Oyuncunun açmak için ulaşması gereken sayı ve çift. */
 export function baraj(g, s) {
@@ -133,7 +133,7 @@ export function indir(g, s, tur, gruplar) {
   if (!Array.isArray(gruplar) || !gruplar.length || gruplar.length > 11 || gruplar.some(x => !Array.isArray(x))) olmaz('İndirilecek per yok.');
   const ids = gruplar.flat();
   elinde(g, s, ids);
-  const pers = gruplar.map(x => (tur === 'seri' ? perMi : ciftMi)(x, g.okey));
+  const pers = gruplar.map(x => tur === 'seri' ? perMi(x, g.okey) : ciftMi(x, g.okey, g.gosterge));
   if (pers.some(p => !p)) olmaz(tur === 'seri' ? 'Geçersiz per var.' : 'Geçersiz çift var.');
   if (ids.length >= g.eller[s].length) olmaz('Atmak için elinde en az bir taş kalmalı.');
   const ilk = !g.acti[s];
@@ -143,9 +143,15 @@ export function indir(g, s, tur, gruplar) {
     const elden = ids.length === g.eller[s].length - 1;
     if (deger < b[tur] && !elden) olmaz(tur === 'seri' ? `Açmak için ${b.seri} gerekiyor, perlerin ${deger}.` : `Açmak için ${b.cift} çift gerekiyor, sende ${deger} var.`);
     if (g.yandan != null && !ids.includes(g.yandan)) olmaz('Yandan aldığın taşı açtığın perlerde kullanmalısın.');
+    const yandanKullanildi = g.yandan != null;
     g.acti[s] = tur;
     g.acislar.push({ s, tur, deger });
     olay(g, 'ac', s, tur === 'seri' ? `${deger} ile açtı` : `${deger} çift açtı`);
+    if (yandanKullanildi && g.ayar.cezali) {
+      const atan = (s + 3) % 4;
+      g.faul[atan] += 101;
+      olay(g, 'ceza', atan, 'attığı taşla el açtırdı: +101 ceza');
+    }
   } else {
     if (tur === 'seri' && g.acti[s] === 'cift') olmaz('Çift açan yeni per indiremez, yalnızca taş işler ve çift indirir.');
     if (tur === 'cift' && !g.acti.includes('cift')) olmaz('Masada çift açan yokken çift indiremezsin.');
@@ -195,7 +201,7 @@ export function okeyiAl(g, s, id, perNo) {
 export function at(g, s, id) {
   sirasi(g, s, 'oyna'); elinde(g, s, [id]);
   if (g.yandan != null) olmaz(g.acti[s] ? 'Yandan aldığın taşı bu tur kullanmalı ya da geri bırakmalısın.' : 'Yandan aldığın taşla açmalı ya da taşı geri bırakmalısın.');
-  const t = tas(id, g.okey), bitis = g.eller[s].length === 1, islek = !t.joker && islekMi(id, g.perler, g.okey);
+  const t = tas(id, g.okey), bitis = g.eller[s].length === 1, islek = !t.joker && islekMi(id, g.perler, g.okey, g.ayar.okeyAlma);
   g.eller[s] = g.eller[s].filter(i => i !== id);
   g.atik[s].push(id);
   olay(g, 'at', s, `${tasAdi(id, g.okey)} attı`, { tas: id });
@@ -274,9 +280,9 @@ function acisBul(g, s, el, sart) {
     const p = birTasBirak(r.perler, el.length, g.okey, sart), v = p.reduce((a, x) => a + perMi(x, g.okey).deger, 0);
     if (p.length && (v >= b.seri || p.flat().length === el.length - 1)) return bekle(g, s, el, p.flat()) ? null : ['seri', p];
   }
-  const c = enIyiCiftler(el, g.okey, { sart });
+  const c = enIyiCiftler(el, g.okey, { sart, gosterge: g.gosterge });
   // Üç rakip çift açtıysa dördüncü çift eli iptal eder; motor bunu zaten yönetir.
-  if (c.sartOldu && c.ciftler.length >= b.cift && c.ciftler.length * 2 < el.length) return bekle(g, s, el, c.ciftler.flat()) ? null : ['cift', c.ciftler];
+  if (c.sartOldu && c.ciftler.length >= b.cift && c.ciftler.flat().length < el.length) return bekle(g, s, el, c.ciftler.flat()) ? null : ['cift', c.ciftler];
   return null;
 }
 
@@ -285,13 +291,13 @@ const islenecek = (g, id) => g.perler.find(p => islenir(id, p, g.okey));
 export function atilacak(g, s) {
   const el = g.eller[s], ts = el.map(i => tas(i, g.okey));
   if (el.length === 1) return el[0];
-  const cifte = g.acti[s] === 'cift' || (!g.acti[s] && enIyiCiftler(el, g.okey).ciftler.length >= 4 && enIyiPerler(el, g.okey).deger < 60);
+  const cifte = g.acti[s] === 'cift' || (!g.acti[s] && enIyiCiftler(el, g.okey, { gosterge: g.gosterge }).ciftler.length >= 4 && enIyiPerler(el, g.okey).deger < 60);
   const iyi = cifte ? new Set() : new Set(enIyiPerler(el, g.okey).perler.flat());
   let best = null, bp = Infinity;
   ts.forEach((t, i) => {
     let p = 0;
     if (t.joker) p += 1000;
-    else if (g.ayar.cezali && islekMi(t.id, g.perler, g.okey)) p += 400;
+    else if (g.ayar.cezali && islekMi(t.id, g.perler, g.okey, g.ayar.okeyAlma)) p += 400;
     if (iyi.has(t.id)) p += 60;
     ts.forEach((u, k) => {
       if (k === i || u.joker) return;
@@ -321,7 +327,7 @@ export function botHamle(g, s) {
         const r = enIyiPerler(e2, g.okey, { sart: y, bitir: true });
         ise = r.sartOldu && birTasBirak(r.perler, e2.length, g.okey, y).some(p => p.includes(y));
       } else {
-        const c = enIyiCiftler(e2, g.okey, { sart: y }).ciftler.find(p => p.includes(y));
+        const c = enIyiCiftler(e2, g.okey, { sart: y, gosterge: g.gosterge }).ciftler.find(p => p.includes(y));
         ise = !!c && e2.length > 2;
       }
       if (ise) return yandanAl(g, s);
@@ -345,8 +351,8 @@ export function botHamle(g, s) {
       if (p.length) return indir(g, s, 'seri', p);
     }
     if (g.acti.includes('cift')) {
-      const c = enIyiCiftler(el, g.okey, { sart: g.yandan }).ciftler.sort((a, b) => b.includes(g.yandan) - a.includes(g.yandan));
-      while (c.length * 2 >= el.length) c.pop();
+      const c = enIyiCiftler(el, g.okey, { sart: g.yandan, gosterge: g.gosterge }).ciftler.sort((a, b) => b.includes(g.yandan) - a.includes(g.yandan));
+      while (c.flat().length >= el.length) c.pop();
       if (c.length) return indir(g, s, 'cift', c);
     }
     if (g.yandan != null) return g.hamle ? geriAl(g, s) : geriBirak(g, s);

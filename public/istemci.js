@@ -1,4 +1,4 @@
-import { tas, tasAdi, perMi, ciftMi, islenir, okeyAlinir, islekMi, enIyiPerler, enIyiCiftler } from '/kurallar.js';
+import { tas, tasAdi, perMi, ciftMi, islenir, okeyAlinir, islekMi, gostergeEsiMi, enIyiPerler, enIyiCiftler } from '/kurallar.js';
 
 const $ = (q, k = document) => k.querySelector(q), $$ = (q, k = document) => [...k.querySelectorAll(q)];
 const kok = $('#kok'), pencere = $('#pencere');
@@ -98,16 +98,21 @@ const YILDIZ = '<svg class="yildiz" viewBox="0 0 24 24" aria-hidden="true"><path
 const SAHTE_CERCEVE = '<svg class="sahte-cerceve" viewBox="0 0 44 60" preserveAspectRatio="none" aria-hidden="true"><rect x="2.5" y="2.5" width="39" height="55" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3.2 2.2" opacity=".46"/><rect x="5.2" y="5.2" width="33.6" height="49.6" rx="2.6" fill="none" stroke="currentColor" stroke-width=".75" opacity=".26"/><circle cx="5.5" cy="5.5" r="1.4" fill="currentColor" opacity=".55"/><circle cx="38.5" cy="5.5" r="1.4" fill="currentColor" opacity=".55"/><circle cx="5.5" cy="54.5" r="1.4" fill="currentColor" opacity=".55"/><circle cx="38.5" cy="54.5" r="1.4" fill="currentColor" opacity=".55"/></svg>';
 const SAHTE_AMBLEM = '<svg class="sahte-amblem" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="7.8" r="4.6" fill="currentColor"/><circle cx="14" cy="20.2" r="4.6" fill="currentColor"/><circle cx="7.8" cy="14" r="4.6" fill="currentColor"/><circle cx="20.2" cy="14" r="4.6" fill="currentColor"/><rect x="9.5" y="9.5" width="9" height="9" rx="2" fill="currentColor"/><circle cx="14" cy="14" r="3.6" fill="#fffdf6" stroke="currentColor" stroke-width="1.4"/><circle cx="14" cy="14" r="1.3" fill="currentColor"/></svg>';
 const TERS_DESEN = '<svg class="ters-desen" viewBox="0 0 44 60" aria-hidden="true"><rect x="4" y="4" width="36" height="52" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".42"/><rect x="7" y="7" width="30" height="46" rx="2.5" fill="none" stroke="currentColor" stroke-width=".9" stroke-dasharray="2.6 2.2" opacity=".32"/><circle cx="22" cy="30" r="10.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".3"/><path d="m22 22 2.2 4.8 5.2.7-3.8 3.6.9 5.2L22 33.8l-4.5 2.5.9-5.2-3.8-3.6 5.2-.7z" fill="currentColor" opacity=".34"/></svg>';
-function tasHtml(id, okey, { sinif = '', yerine = null, attr = '', ters = false } = {}) {
+function tasHtml(id, okey, { sinif = '', yerine = null, attr = '', ters = false, gosterge = null, ipucuMetin = null } = {}) {
   const t = okey ? tas(id, okey) : tas(id, { n: 0, c: 0 });
   const n = yerine ? yerine.n : t.n, c = yerine ? yerine.c : t.c, joker = okey && t.joker;
+  const gost = okey && gosterge != null && gostergeEsiMi(id, gosterge, okey);
+  const yerineAd = yerine && joker ? tasAdi((yerine.c * 26) + yerine.n - 1, { n: 0, c: 9 }) : '';
   if (joker && ters) {
-    return `<span class="tas joker ters ${sinif}" ${attr} role="img" aria-label="Okey (ters dönük)" title="Çift tıkla veya sağ tıkla: düz çevir">${TERS_DESEN}</span>`;
+    const adT = yerineAd ? `Okey (${yerineAd} yerine)` : 'Okey (ters dönük)';
+    const ip = ipucuMetin ?? (yerineAd ? `Okey (${yerineAd} yerine)` : attr ? 'Çift tıkla veya sağ tıkla: düz çevir' : 'Okey');
+    return `<span class="tas joker ters ${sinif}" ${attr} title="${ip}" role="img" aria-label="${adT}">${TERS_DESEN}</span>`;
   }
-  const ad = okey ? tasAdi(id, okey) + (yerine && joker ? `, ${tasAdi((yerine.c * 26) + yerine.n - 1, { n: 0, c: 9 })} yerine` : '') : '';
-  const ipucu = t.sahte ? `title="Sahte okey (${ad})"` : joker && attr ? 'title="Çift tıkla veya sağ tıkla: ters çevir"' : '';
-  const ic = t.sahte ? `${SAHTE_CERCEVE}<b>${n}</b>${SAHTE_AMBLEM}` : `<b>${n}</b>${joker ? YILDIZ : `<svg class="sekil" viewBox="0 0 12 12" aria-hidden="true">${SEKIL[c]}</svg>`}`;
-  return `<span class="tas r${c} ${joker ? 'joker' : ''} ${t.sahte ? 'sahte' : ''} ${sinif}" ${attr} ${ipucu} role="img" aria-label="${ad}">${ic}</span>`;
+  const ad = okey ? tasAdi(id, okey) + (yerineAd ? `, ${yerineAd} yerine` : '') + (gost ? ', gösterge' : '') : '';
+  const ipucu = ipucuMetin ?? (t.sahte ? `Sahte okey (${ad})` : gost ? 'Gösterge (tek başına çift sayılır)' : joker && attr ? 'Çift tıkla veya sağ tıkla: ters çevir' : '');
+  const rozet = gost ? '<i class="g-rozet" aria-hidden="true">G</i>' : '';
+  const ic = t.sahte ? `${SAHTE_CERCEVE}<b>${n}</b>${SAHTE_AMBLEM}` : `${rozet}<b>${n}</b>${joker ? YILDIZ : `<svg class="sekil" viewBox="0 0 12 12" aria-hidden="true">${SEKIL[c]}</svg>`}`;
+  return `<span class="tas r${c} ${joker ? 'joker' : ''} ${t.sahte ? 'sahte' : ''} ${gost ? 'gosterge-tas' : ''} ${sinif}" ${attr} ${ipucu ? `title="${ipucu}"` : ''} role="img" aria-label="${ad}">${ic}</span>`;
 }
 const id101 = (c, n) => c * 26 + n - 1;
 
@@ -196,7 +201,7 @@ function seriDiz() {
   raf = yerlestir(r.perler.sort((a, b) => b.length - a.length), t);
 }
 function ciftDiz() {
-  const ok = D.oyun.okey, el = D.oyun.el, r = enIyiCiftler(el, ok, { sart: D.oyun.yandan }), k = new Set(r.ciftler.flat());
+  const ok = D.oyun.okey, el = D.oyun.el, r = enIyiCiftler(el, ok, { sart: D.oyun.yandan, gosterge: D.oyun.gosterge }), k = new Set(r.ciftler.flat());
   const t = el.filter(i => !k.has(i)).sort((a, b) => { const x = tas(a, ok), y = tas(b, ok); return x.n - y.n || x.c - y.c; });
   raf = yerlestir(r.ciftler, t);
 }
@@ -206,7 +211,10 @@ function rafUyarla() {
     rafKey = key; secili = null; eskiMasa = new Set(); cevrilenId = null;
     const k = depo.al('raf');
     if (k?.key === key) { raf = k.raf; tersOkey = new Set(Array.isArray(k.ters) ? k.ters : []); }
-    else { raf = []; tersOkey = new Set(); seriDiz(); }
+    else {
+      raf = []; tersOkey = new Set(); seriDiz();
+      if (g.el.some(id => gostergeEsiMi(id, g.gosterge, g.okey))) bildir('Elinde gösterge var! Çift açarken tek başına çift sayılır.');
+    }
   }
   raf = Array.from({ length: HUCRE }, (_, i) => raf[i] ?? null).map(i => g.el.includes(i) ? i : null);
   for (const id of [...tersOkey]) if (!g.el.includes(id) || !tas(id, g.okey).joker) tersOkey.delete(id);
@@ -231,12 +239,12 @@ function gruplar() {
   return out;
 }
 function hesap() {
-  const ok = D.oyun.okey, gs = gruplar();
-  const per = gs.map(x => [x, perMi(x, ok)]).filter(x => x[1]), cift = gs.map(x => [x, ciftMi(x, ok)]).filter(x => x[1]);
+  const ok = D.oyun.okey, gost = D.oyun.gosterge, gs = gruplar();
+  const per = gs.map(x => [x, perMi(x, ok)]).filter(x => x[1]), cift = gs.map(x => [x, ciftMi(x, ok, gost)]).filter(x => x[1]);
   // Bitişik dizilmiş çiftleri de say: 4 taşlık grup iki çift olabilir
   for (const x of gs) if (x.length > 2 && x.length % 2 === 0 && !perMi(x, ok)) {
     const c = []; for (let i = 0; i < x.length; i += 2) c.push(x.slice(i, i + 2));
-    if (c.every(y => ciftMi(y, ok))) c.forEach(y => cift.push([y, 1]));
+    if (c.every(y => ciftMi(y, ok, gost))) c.forEach(y => cift.push([y, 1]));
   }
   return { per: per.map(x => x[0]), toplam: per.reduce((a, x) => a + x[1].deger, 0), cift: cift.map(x => x[0]) };
 }
@@ -246,17 +254,30 @@ const puanS = s => D.oyun.toplam[s] + (D.oyun.sonuc ? 0 : D.oyun.faul[s]);
 const sirali = a => [...a].sort((x, y) => { const p = tas(x, D.oyun.okey), q = tas(y, D.oyun.okey); return p.joker - q.joker || p.c - q.c || p.n - q.n; });
 const ISIM = s => s === D.ben ? 'Sen' : D.koltuk[s].ad;
 function oyuncuHtml(s, yer) {
-  const g = D.oyun, k = D.koltuk[s], son = g.atik[s][0], sira = g.sira === s && !g.sonuc;
-  const durum = g.acti[s] === 'cift' ? 'Çift açtı' : g.acti[s] ? 'Açtı' : 'Açmadı';
+  const g = D.oyun, k = D.koltuk[s], sira = g.sira === s && !g.sonuc;
+  const acis = g.acislar.find(a => a.s === s);
+  const durum = acis ? (acis.tur === 'cift' ? `${acis.deger} çift` : `Açtı (${acis.deger})`) : g.acti[s] === 'cift' ? 'Çift açtı' : g.acti[s] ? 'Açtı' : 'Açmadı';
   return `<div class="oyuncu ${yer} ${sira ? 'sirada' : ''} ${D.ayar.esli ? 't' + s % 2 : ''}" data-s="${s}"><div class="kim"><strong>${kac(k.ad)}</strong>
   <span>${k.bot ? 'Bilgisayar' : !k.bagli ? 'Koptu' : k.oto ? 'Dalgın' : D.ayar.esli && s === (D.ben + 2) % 4 ? 'Eşin' : ''}</span></div>
   <div class="bilgi"><span class="${g.acti[s] ? 'acik' : ''}">${durum}</span><span>${g.adet[s]} taş</span><span>${puanS(s)} p</span></div>
-  ${yer === 'sol' ? '' : `<div class="attigi">${son != null ? tasHtml(son, g.okey, { sinif: 'kucuk' }) : '<i class="yok"></i>'}</div>`}${sira ? '<i class="sayac"></i>' : ''}<div class="balon" hidden></div></div>`;
+  ${sira ? '<i class="sayac"></i>' : ''}<div class="balon" hidden></div></div>`;
+}
+function koseAtikHtml(s, sinif, etiket, { is = '', canli = false } = {}) {
+  const g = D.oyun, ok = g.okey, son = g.atik[s][0], adet = g.atikAdet[s], takim = D.ayar.esli ? 't' + s % 2 : '';
+  const ic = `<span>${etiket}</span>${son != null ? tasHtml(son, ok, { sinif: 'atik-tas', gosterge: g.gosterge }) : '<i class="yok"></i>'}${adet > 1 ? `<em class="atik-say">${adet}</em>` : ''}`;
+  if (is) return `<button class="kutu kose ${sinif} ${takim} ${canli ? 'canli' : ''}" data-is="${is}" ${canli ? '' : 'disabled'}>${ic}</button>`;
+  return `<div class="kutu kose ${sinif} ${takim}" aria-label="${etiket}">${ic}</div>`;
 }
 const uyar = (id, p) => islenir(id, p, D.oyun.okey) || (D.ayar.okeyAlma && okeyAlinir(id, p, D.oyun.okey) >= 0);
 function perHtml(p) {
   const g = D.oyun, t = secili != null && g.sira === D.ben && g.acti[D.ben] && g.asama === 'oyna' && uyar(secili, p);
-  return `<div class="per ${p.tip} ${t ? 'uygun' : ''}" data-per="${p.no}">${p.taslar.map(x => tasHtml(x.id, g.okey, { sinif: 'kucuk ' + (eskiMasa.has(x.id) ? '' : 'yeni'), yerine: x })).join('')}</div>`;
+  const belirsizGrup = p.tip === 'grup' && p.taslar.length < 4;
+  return `<div class="per ${p.tip} ${t ? 'uygun' : ''}" data-per="${p.no}">${p.taslar.map(x => tasHtml(x.id, g.okey, {
+    sinif: 'kucuk ' + (eskiMasa.has(x.id) ? '' : 'yeni'),
+    yerine: x.joker && belirsizGrup ? null : x,
+    ters: !!x.joker,
+    gosterge: g.gosterge,
+  })).join('')}</div>`;
 }
 function ciz() {
   if (!D) return;
@@ -270,28 +291,35 @@ function ciz() {
   const perler = g.perler.filter(p => p.tip !== 'cift'), ciftler = g.perler.filter(p => p.tip === 'cift');
   const kay = $('.yer')?.scrollTop || 0, yazi = $('#mesaj')?.value || '', odak = document.activeElement?.id === 'mesaj';
   const inGrup = new Map(); h.per.forEach(x => x.forEach(i => inGrup.set(i, 'p'))); h.cift.forEach(x => x.forEach(i => inGrup.set(i, 'c')));
-  let ipucu = g.sonuc ? '' : !benim ? `Sıra: ${kac(D.koltuk[g.sira].ad)}` : cekme ? (solAlinir ? 'Desteden çek ya da soldaki taşı al' : 'Desteden taş çek') : g.yandan != null ? (g.acti[b] ? 'Yandan aldığın taşı kullan ya da geri bırak' : 'Yandan aldığın taşla aç ya da geri bırak') : secili != null ? 'Atmak için “At” alanına dokun' : 'Bir taş seç ve at';
+  let ipucu = g.sonuc ? '' : !benim ? `Sıra: ${kac(D.koltuk[g.sira].ad)}` : cekme ? (solAlinir ? 'Desteden çek ya da soldaki taşı al' : 'Desteden taş çek') : g.yandan != null ? (g.acti[b] ? 'Yandan aldığın taşı kullan ya da geri bırak' : 'Yandan aldığın taşla aç ya da geri bırak') : secili != null ? 'Atmak için “Seçileni at” alanına dokun' : 'Bir taş seç ve at';
   const bilgi = g.acti[b] ? `<span>İnecek per <b>${seriyle ? h.per.length : '–'}</b></span>${ciftle ? `<span>Çift <b>${h.cift.length}</b></span>` : ''}` : `<span class="${h.toplam >= g.baraj.seri ? 'tamam' : ''}">Per <b>${h.toplam}</b>/${g.baraj.seri}</span><span class="${h.cift.length >= g.baraj.cift ? 'tamam' : ''}">Çift <b>${h.cift.length}</b>/${g.baraj.cift}</span>`;
   const enCok = Math.max(0, g.el.length - 1);
   const perOlur = oyna && seriyle && h.per.length && h.per.flat().length <= enCok && (g.acti[b] || h.toplam >= g.baraj.seri || h.per.flat().length === enCok);
-  const ciftOlur = oyna && ciftle && h.cift.length && h.cift.length * 2 <= enCok && (g.acti[b] || h.cift.length >= g.baraj.cift);
+  const ciftOlur = oyna && ciftle && h.cift.length && h.cift.flat().length <= enCok && (g.acti[b] || h.cift.length >= g.baraj.cift);
   const okeyIds = g.el.filter(id => tas(id, ok).joker), hepsiTers = okeyIds.length > 0 && okeyIds.every(id => tersOkey.has(id));
+  const acisOzet = g.acislar.length ? `<div class="acis-ozet">${g.acislar.map(a => `<span class="acis-rozet ${D.ayar.esli ? 't' + a.s % 2 : ''}"><b>${kac(ISIM(a.s))}</b> ${a.tur === 'cift' ? `${a.deger} çift` : a.deger}</span>`).join('')}${!g.acti[b] ? `<span class="baraj-rozet">Baraj: <b>${g.baraj.seri}</b> / <b>${g.baraj.cift}</b> çift</span>` : ''}</div>` : '';
+  const ustS = (b + 2) % 4, solS = (b + 3) % 4, sagS = (b + 1) % 4;
   kok.innerHTML = `<div class="oyun">
   <header><b>${g.elNo}. el<small>/${D.ayar.el}</small></b><span class="ozet">${AYAR_METIN(D.ayar)}</span><nav><button data-is="puan">Puan</button><button data-is="kurallar">Kurallar</button><button data-is="ses" aria-pressed="${ses}">${ses ? 'Ses açık' : 'Ses kapalı'}</button><button data-is="sohbet">Sohbet${okunmadi ? ` <i class="rozet">${okunmadi}</i>` : ''}</button><button data-is="kalkSor">Kalk</button></nav></header>
-  <div class="masa">${oyuncuHtml((b + 2) % 4, 'ust')}${oyuncuHtml((b + 3) % 4, 'sol')}${oyuncuHtml((b + 1) % 4, 'sag')}
-    <div class="yer" tabindex="0" aria-label="Masadaki perler">${g.perler.length ? `<div class="perler">${perler.map(perHtml).join('')}</div>${ciftler.length ? `<div class="perler ciftler">${ciftler.map(perHtml).join('')}</div>` : ''}` : `<p class="bosyer">${g.acti[b] ? '' : `Açmak için ${g.baraj.seri} ya da ${g.baraj.cift} çift`}</p>`}</div></div>
-  <div class="tepsi">
-    <button class="kutu yan ${solAlinir ? 'canli' : ''}" data-is="yandan" ${solAlinir ? '' : 'disabled'}><span>${kac(D.koltuk[(b + 3) % 4].ad)} attı</span>${sol != null ? tasHtml(sol, ok) : '<i class="yok"></i>'}</button>
-    <button class="kutu deste ${cekme ? 'canli' : ''}" data-is="cek" ${cekme ? '' : 'disabled'}><span>Deste</span><em class="tas arka"><b>${g.deste}</b></em></button>
-    <div class="kutu gost"><span>Gösterge</span>${tasHtml(g.gosterge)}</div>
-    <div class="kutu gost"><span>Okey</span>${tasHtml(id101(ok.c, ok.n), ok)}</div>
-    <button class="kutu at ${oyna && g.yandan == null ? 'canli' : ''}" data-is="at" ${oyna && g.yandan == null ? '' : 'disabled'}><span>${secili != null && oyna ? 'Seçileni at' : 'At'}</span>${g.atik[b][0] != null ? tasHtml(g.atik[b][0], ok) : '<i class="yok"></i>'}</button>
+  <div class="masa">
+    ${koseAtikHtml(ustS, 'au', `${kac(D.koltuk[ustS].ad)} attı`)}
+    ${oyuncuHtml(ustS, 'ust')}
+    ${koseAtikHtml(sagS, 'as', `${kac(D.koltuk[sagS].ad)} attı`)}
+    ${oyuncuHtml(solS, 'sol')}
+    <div class="yer" tabindex="0" aria-label="Masadaki perler">${g.perler.length ? `${acisOzet}<div class="perler">${perler.map(perHtml).join('')}</div>${ciftler.length ? `<div class="perler ciftler">${ciftler.map(perHtml).join('')}</div>` : ''}` : `<p class="bosyer">${g.acti[b] ? '' : `Açmak için ${g.baraj.seri} ya da ${g.baraj.cift} çift`}</p>`}</div>
+    ${oyuncuHtml(sagS, 'sag')}
+    ${koseAtikHtml(solS, 'al yan', `${kac(D.koltuk[solS].ad)} attı`, { is: 'yandan', canli: solAlinir })}
+    <div class="tepsi">
+      <button class="kutu deste ${cekme ? 'canli' : ''}" data-is="cek" ${cekme ? '' : 'disabled'}><span>Deste</span><em class="tas arka"><b>${g.deste}</b></em></button>
+      <div class="kutu gost"><span>Gösterge</span>${tasHtml(g.gosterge)}</div>
+    </div>
+    ${koseAtikHtml(b, 'ab at', secili != null && oyna ? 'Seçileni at' : 'At', { is: 'at', canli: oyna && g.yandan == null })}
   </div>
   <div class="ben ${benim ? 'sirada' : ''} ${D.ayar.esli ? 't' + b % 2 : ''}" data-s="${b}"><div class="durum"><strong>${kac(D.koltuk[b].ad)}</strong><span>${puanS(b)} p</span>${bilgi}<span class="ipucu" role="status">${ipucu}</span>${benim ? '<i class="sayac"></i><output class="sn"></output>' : ''}</div><div class="balon" hidden></div>
     <div class="istaka" style="--sut:${sut}">${raf.map((id, i) => {
       if (id == null) return `<div class="hucre" data-h="${i}"></div>`;
       const isTers = tersOkey.has(id), cevirCls = cevrilenId === id || cevrilenId === 'hepsi' && tas(id, ok).joker ? 'cevir-anim' : '';
-      return `<div class="hucre" data-h="${i}">${tasHtml(id, ok, { ters: isTers, sinif: `el ${inGrup.get(id) || ''} ${id === secili ? 'secili' : ''} ${id === g.cekilen && oyna ? 'cekilen' : ''} ${oyna && !g.sonuc && !isTers && islekMi(id, g.perler, ok) ? 'islek' : ''} ${cevirCls}`, attr: `data-id="${id}" tabindex="0"` })}</div>`;
+      return `<div class="hucre" data-h="${i}">${tasHtml(id, ok, { ters: isTers, gosterge: g.gosterge, sinif: `el ${inGrup.get(id) || ''} ${id === secili ? 'secili' : ''} ${id === g.cekilen && oyna ? 'cekilen' : ''} ${oyna && !g.sonuc && !isTers && islekMi(id, g.perler, ok, D.ayar.okeyAlma) ? 'islek' : ''} ${cevirCls}`, attr: `data-id="${id}" tabindex="0"` })}</div>`;
     }).join('')}</div>
     <div class="dugmeler"><button data-is="seriDiz">Seri diz</button><button data-is="ciftDiz">Çift diz</button>
     ${okeyIds.length ? `<button data-is="okeyCevir" title="Okey taşına çift tıklayarak veya sağ tıklayarak da çevirebilirsin">${hepsiTers ? 'Okeyi düz çevir' : 'Okeyi ters çevir'}</button>` : ''}
@@ -376,8 +404,8 @@ function kurallarAc() {
   pencereAc(`<h2>101 kuralları</h2>${a ? `<p><b>Bu masa:</b> ${AYAR_METIN(a)}, yerdeki okeyi alma ${a.okeyAlma ? 'var' : 'yok'}.</p>` : ''}
   <h3>Dağıtım ve okey</h3><p>106 taş var. Herkese 21, başlayana 22 taş gelir. Göstergenin aynı renkte bir büyüğü okeydir; gösterge 13 ise okey o rengin 1’idir. Okey her taşın yerine geçer. Sahte okey (çerçeveli ve çiçek amblemli taş) joker değildir, yalnızca okey olan taşın sayısını ve rengini alır.</p>
   <h3>Sıra</h3><p>Desteden ya da solundakinin attığından bir taş alırsın, sonra bir taş atarsın. Başlayan taş çekmeden atar. Yandan aldığın taşı aynı tur kullanmak zorundasın; olmazsa cezasız geri bırakır, desteden çekersin.</p>
-  <h3>Perler</h3><ul><li><b>Seri:</b> aynı renkten sıralı en az üç taş. 12-13-1 olmaz.</li><li><b>Grup:</b> aynı sayıdan farklı renkte üç ya da dört taş.</li><li><b>Çift:</b> birbirinin aynısı iki taş.</li></ul>
-  <h3>El açma</h3><p>Perlerin toplamı en az 101 olmalı ya da en az 5 çiftin bulunmalı. Okey, yerine geçtiği taşın sayısı kadar sayılır. <b>Katlamalı</b> masada her açış masadaki önceki en yüksek açışı geçmelidir (120 ile açıldıysa 121, 5 çift açıldıysa 6). Eşli masada iki seçenek vardır: <b>Zor katlamalı</b>da eşin açmış olsa bile onun elini dahil geçmen gerekir; <b>Eş açınca 101 yeter</b>de eşin henüz açmadıysa rakibin açışını geçersin, eşin açtıysa 101 ya da 5 çift yeter. Tek taş hariç bütün elini bir kerede indirebiliyorsan baraja bakılmaz.</p>
+  <h3>Perler</h3><ul><li><b>Seri:</b> aynı renkten sıralı en az üç taş. 12-13-1 olmaz.</li><li><b>Grup:</b> aynı sayıdan farklı renkte üç ya da dört taş.</li><li><b>Çift:</b> birbirinin aynısı iki taş. Göstergenin eldeki eşi (<b>G</b> işaretli) tek başına 1 çift sayılır.</li></ul>
+  <h3>El açma</h3><p>Perlerin toplamı en az 101 olmalı ya da en az 5 çiftin bulunmalı. Okey, yerine geçtiği taşın sayısı kadar sayılır ve masada kapalı (ters) durur. <b>Katlamalı</b> masada her açış masadaki önceki en yüksek açışı geçmelidir (120 ile açıldıysa 121, 5 çift açıldıysa 6). Eşli masada iki seçenek vardır: <b>Zor katlamalı</b>da eşin açmış olsa bile onun elini dahil geçmen gerekir; <b>Eş açınca 101 yeter</b>de eşin henüz açmadıysa rakibin açışını geçersin, eşin açtıysa 101 ya da 5 çift yeter. Tek taş hariç bütün elini bir kerede indirebiliyorsan baraja bakılmaz.</p>
   <h3>Açtıktan sonra</h3><p>Yeni per indirebilir, masadaki bütün serilere ve gruplara taş işleyebilirsin. Çift açan yeni per indiremez; taş işler ve çift indirir. Masada çift açan biri varsa seri açanlar da çift indirebilir.</p>
   <p><b>Yerdeki okey:</b> Okeyin yerine geçtiği taş sendeyse değiştirip okeyi alırsın. Grupta bunun için dört taşın da yerde olması gerekir.</p>
   <h3>Bitiş ve puan</h3><p>Son taşını atan bitirir. En az puanı olan kazanır.</p>
@@ -385,7 +413,8 @@ function kurallarAc() {
   <p>Okey atarak bitmek, çiftle bitmek ve elden bitmek (kimse açmamışken tek turda) herkesin puanını ikişer kat artırır. İkisi birlikteyse 4 kat olur.</p>
   <p><b>Eşli:</b> Karşılıklı oturanlar ortaktır, puanları toplanır. Biri bitirirse eşi o el hiçbir şey yazmaz.</p>
   <p><b>Deste biterse:</b> Açan elindekini, açamayan 202 yazar. Kimse açmadıysa puan yazılmaz. Dördü de çift açarsa el iptal olur, yeniden dağıtılır.</p>
-  <h3>Ceza</h3><p>Cezalı masada okey atmak ya da masadaki bir pere işlenebilecek taşı atmak +101 yazar. Eli bitiren son taşta ceza olmaz. Eksik perle açmaya oyun izin vermez, bu yüzden yanlış açma cezası yoktur.</p>
+  <h3>Ceza</h3><p>Cezalı masada okey atmak, masadaki bir pere işlenebilecek ya da yerdeki okeyin yerine geçebilecek taşı atmak +101 yazar. Ayrıca yandan aldığın taşla elini açarsan o taşı atan oyuncu +101 ceza yer. Eli bitiren son taşta ceza olmaz. Eksik perle açmaya oyun izin vermez, bu yüzden yanlış açma cezası yoktur.</p>
+  <h3>Sohbet</h3><p>Sohbette art arda mesaj atan veya aynı mesajı spamlayan oyuncu 1 dakika susturulur.</p>
   <h3>Nasıl oynanır</h3><p>Taşları sürükle ya da dokunup seç, sonra gideceği yere dokun. Yan yana dizdiğin geçerli perlerin altı çizilir ve toplama girer. Noktalı taşlar işlektir. Elindeki okeyi “Okeyi ters çevir” düğmesiyle, taşa çift tıklayarak ya da sağ tıklayarak ters döndürebilirsin. İndirdiklerini, taş atana kadar geri alabilirsin.</p>
   <div class="satir"><button class="ana" data-is="kapat">Tamam</button></div>`, 'kural');
 }
@@ -400,7 +429,7 @@ function atma(id) {
   if (g.sira !== D.ben || g.sonuc) return bildir('Sıra sende değil.');
   if (g.asama === 'cek') return bildir('Önce taş çek.');
   if (id == null) return bildir('Önce ıstakandan bir taş seç.');
-  const son = g.el.length === 1, j = tas(id, g.okey).joker, i = islekMi(id, g.perler, g.okey);
+  const son = g.el.length === 1, j = tas(id, g.okey).joker, i = islekMi(id, g.perler, g.okey, D.ayar.okeyAlma);
   if (!son && j) return sor(`Okeyi atıyorsun${D.ayar.cezali ? ' (+101 ceza)' : ''}. Emin misin?`, 'Okeyi at', () => gonder('at', { id }));
   if (!son && i && D.ayar.cezali) return sor('Bu taş işlek, atarsan +101 ceza yersin.', 'Yine de at', () => gonder('at', { id }));
   secili = null; gonder('at', { id });

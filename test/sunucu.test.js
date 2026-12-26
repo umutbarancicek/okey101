@@ -32,6 +32,12 @@ test('masa, gizlilik, kopma, süre, yeniden başlatma', { timeout: 90000 }, asyn
     b.yolla('basla'); await b.olana(o => o.hatalar.length > 1); assert.match(b.hatalar[1], /masa sahibi/);
     b.yolla('yerDegis', { s: 2 }); await b.olana(o => o.d.ben === 2);
     b.yolla('sohbet', { metin: 'selam' }); await a.olana(o => o.sohbet.includes('selam'));
+    // Spam: aynı mesajı 3 kez art arda atan 1 dk susturulur (OKEY_HIZ=20 => 3 sn)
+    b.yolla('sohbet', { metin: 'spam' });
+    b.yolla('sohbet', { metin: 'spam' });
+    b.yolla('sohbet', { metin: 'spam' });
+    await b.olana(o => o.hatalar.some(h => /susturuldu/.test(h)));
+    await a.olana(o => o.sohbet.some(m => /1 dk susturuldu/.test(m)));
     a.yolla('basla');
     await b.olana(o => o.d.evre === 'basliyor');
     assert.ok(b.d.kalan > 0 && !b.d.oyun);
