@@ -10,7 +10,7 @@ const depo = {
 };
 const HAZIR = ['Hadi be!', 'Eline sağlık', 'Çaylar benden', 'Yok artık', 'Taş gelmiyor', 'Az kaldı'];
 const katlamaMetin = a => !a.katlamali ? 'katlamasız' : a.esli ? (a.zorKatlama !== false ? 'zor katlamalı' : 'katlamalı (eşte 101)') : 'katlamalı';
-const AYAR_METIN = a => [a.esli ? 'Eşli' : 'Tekli', katlamaMetin(a), `${a.el} el`, a.sure ? `${a.sure} sn` : 'süresiz', a.cezali ? 'cezalı' : 'cezasız'].join(', ');
+const AYAR_METIN = a => [a.esli ? 'Eşli' : 'Tekli', katlamaMetin(a), a.yardimli !== false ? 'yardımlı' : 'yardımsız', `${a.el} el`, a.sure ? `${a.sure} sn` : 'süresiz', a.cezali ? 'cezalı' : 'cezasız'].join(', ');
 
 let D = null, sohbetler = [], sohbetAcik = false, okunmadi = 0, balon = {}, ses = depo.al('ses', true), ortam = false, ortamSes = null;
 let masaKod = /^\/m\/([A-Za-z0-9]{5})$/.exec(location.pathname)?.[1].toUpperCase() || null;
@@ -123,11 +123,12 @@ const ayarForm = a => secenek('esli', 'Oyun', [[true, 'Eşli (2’ye 2)'], [fals
   + secenek('sure', 'Hamle süresi', [[30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [0, 'Süresiz']], a.sure)
   + secenek('katlamali', 'El açma barajı', [[false, 'Hep 101'], [true, 'Katlamalı']], a.katlamali)
   + secenek('zorKatlama', 'Katlama kuralı (eşli)', [[true, 'Zor katlamalı (eş dahil)'], [false, 'Eş açınca 101 yeter']], a.zorKatlama !== false, 'katlama-ek', !(a.katlamali && a.esli))
+  + secenek('yardimli', 'Oyun yardımı', [[true, 'Yardımlı'], [false, 'Yardımsız']], a.yardimli !== false)
   + secenek('cezali', 'Okey ve işlek taş atana', [[true, '101 ceza'], [false, 'Ceza yok']], a.cezali)
   + secenek('okeyAlma', 'Yerdeki okeyi alma', [[true, 'Var'], [false, 'Yok']], a.okeyAlma);
 const ayarOku = f => Object.fromEntries([...new FormData(f)].filter(([k]) => k !== 'ad').map(([k, v]) => [k, v === 'true' ? true : v === 'false' ? false : +v]));
 const ayarGizle = f => { const a = ayarOku(f), ek = $('.katlama-ek', f); if (ek) ek.hidden = !(a.katlamali && a.esli); };
-const VARS = { esli: true, katlamali: false, zorKatlama: true, cezali: true, okeyAlma: true, el: 5, sure: 60 };
+const VARS = { esli: true, katlamali: false, zorKatlama: true, yardimli: true, cezali: true, okeyAlma: true, el: 5, sure: 60 };
 
 const baslik = `<div class="vitrin" aria-hidden="true"><div class="istaka">${[[0, 1, 0], [1, 0, 0], [0, 1, 0], [], [2, 7, 0], [2, 8, 0], [2, 9, 0], [], [0, 12, 0], [1, 12, 0], [3, 12, 0]].map((x, i) => !x.length ? '<i></i>' : i === 1 ? '<span class="tas r1"><b>0</b><svg class="sekil" viewBox="0 0 12 12"><path d="M6 1.4 10.6 6 6 10.6 1.4 6z"/></svg></span>' : tasHtml(id101(x[0], x[1]))).join('')}</div></div>`;
 function girisCiz() {
@@ -206,14 +207,16 @@ function ciftDiz() {
   raf = yerlestir(r.ciftler, t);
 }
 function rafUyarla() {
-  const g = D.oyun, key = `${D.kod}:${g.elNo}:${g.gosterge}`;
+  const g = D.oyun, key = `${D.kod}:${g.elNo}:${g.gosterge}`, yardim = D.ayar.yardimli !== false;
   if (rafKey !== key) {
     rafKey = key; secili = null; eskiMasa = new Set(); cevrilenId = null;
     const k = depo.al('raf');
     if (k?.key === key) { raf = k.raf; tersOkey = new Set(Array.isArray(k.ters) ? k.ters : []); }
     else {
-      raf = []; tersOkey = new Set(); seriDiz();
-      if (g.el.some(id => gostergeEsiMi(id, g.gosterge, g.okey))) bildir('Elinde gösterge var! Yanına herhangi 1 taş koyarak çift açabilirsin.');
+      raf = []; tersOkey = new Set();
+      if (yardim) seriDiz();
+      else raf = Array.from({ length: HUCRE }, (_, i) => g.el[i] ?? null);
+      if (yardim && g.el.some(id => gostergeEsiMi(id, g.gosterge, g.okey))) bildir('Elinde gösterge var! Yanına herhangi 1 taş koyarak çift açabilirsin.');
     }
   }
   raf = Array.from({ length: HUCRE }, (_, i) => raf[i] ?? null).map(i => g.el.includes(i) ? i : null);
@@ -262,21 +265,22 @@ function oyuncuHtml(s, yer) {
   <div class="bilgi"><span class="${g.acti[s] ? 'acik' : ''}">${durum}</span><span>${g.adet[s]} taş</span><span>${puanS(s)} p</span></div>
   ${sira ? '<i class="sayac"></i>' : ''}<div class="balon" hidden></div></div>`;
 }
+const yardimVar = () => D?.ayar?.yardimli !== false;
 function koseAtikHtml(s, sinif, etiket, { is = '', canli = false } = {}) {
   const g = D.oyun, ok = g.okey, son = g.atik[s][0], adet = g.atikAdet[s], takim = D.ayar.esli ? 't' + s % 2 : '';
-  const ic = `<span>${etiket}</span>${son != null ? tasHtml(son, ok, { sinif: 'atik-tas', gosterge: g.gosterge }) : '<i class="yok"></i>'}${adet > 1 ? `<em class="atik-say">${adet}</em>` : ''}`;
+  const ic = `<span>${etiket}</span>${son != null ? tasHtml(son, ok, { sinif: 'atik-tas', gosterge: yardimVar() ? g.gosterge : null }) : '<i class="yok"></i>'}${adet > 1 ? `<em class="atik-say">${adet}</em>` : ''}`;
   if (is) return `<button class="kutu kose ${sinif} ${takim} ${canli ? 'canli' : ''}" data-is="${is}" ${canli ? '' : 'disabled'}>${ic}</button>`;
   return `<div class="kutu kose ${sinif} ${takim}" aria-label="${etiket}">${ic}</div>`;
 }
 const uyar = (id, p) => islenir(id, p, D.oyun.okey) || (D.ayar.okeyAlma && okeyAlinir(id, p, D.oyun.okey) >= 0);
 function perHtml(p) {
-  const g = D.oyun, t = secili != null && g.sira === D.ben && g.acti[D.ben] && g.asama === 'oyna' && uyar(secili, p);
+  const g = D.oyun, y = yardimVar(), t = y && secili != null && g.sira === D.ben && g.acti[D.ben] && g.asama === 'oyna' && uyar(secili, p);
   const belirsizGrup = p.tip === 'grup' && p.taslar.length < 4;
   return `<div class="per ${p.tip} ${t ? 'uygun' : ''}" data-per="${p.no}">${p.taslar.map(x => tasHtml(x.id, g.okey, {
     sinif: 'kucuk ' + (eskiMasa.has(x.id) ? '' : 'yeni'),
-    yerine: x.joker && belirsizGrup ? null : x,
+    yerine: !y || (x.joker && belirsizGrup) ? null : x,
     ters: !!x.joker,
-    gosterge: g.gosterge,
+    gosterge: y ? g.gosterge : null,
   })).join('')}</div>`;
 }
 function ciz() {
@@ -290,12 +294,14 @@ function ciz() {
   const seriyle = g.acti[b] !== 'cift', ciftle = !g.acti[b] || g.acti.includes('cift');
   const perler = g.perler.filter(p => p.tip !== 'cift'), ciftler = g.perler.filter(p => p.tip === 'cift');
   const kay = $('.yer')?.scrollTop || 0, yazi = $('#mesaj')?.value || '', odak = document.activeElement?.id === 'mesaj';
-  const inGrup = new Map(); h.per.forEach(x => x.forEach(i => inGrup.set(i, 'p'))); h.cift.forEach(x => x.forEach(i => inGrup.set(i, 'c')));
+  const yardim = yardimVar();
+  const inGrup = new Map();
+  if (yardim) { h.per.forEach(x => x.forEach(i => inGrup.set(i, 'p'))); h.cift.forEach(x => x.forEach(i => inGrup.set(i, 'c'))); }
   let ipucu = g.sonuc ? '' : !benim ? `Sıra: ${kac(D.koltuk[g.sira].ad)}` : cekme ? (solAlinir ? 'Desteden çek ya da soldaki taşı al' : 'Desteden taş çek') : g.yandan != null ? (g.acti[b] ? 'Yandan aldığın taşı kullan ya da geri bırak' : 'Yandan aldığın taşla aç ya da geri bırak') : secili != null ? 'Atmak için “Seçileni at” alanına dokun' : 'Bir taş seç ve at';
-  const bilgi = g.acti[b] ? `<span>İnecek per <b>${seriyle ? h.per.length : '–'}</b></span>${ciftle ? `<span>Çift <b>${h.cift.length}</b></span>` : ''}` : `<span class="${h.toplam >= g.baraj.seri ? 'tamam' : ''}">Per <b>${h.toplam}</b>/${g.baraj.seri}</span><span class="${h.cift.length >= g.baraj.cift ? 'tamam' : ''}">Çift <b>${h.cift.length}</b>/${g.baraj.cift}</span>`;
+  const bilgi = !yardim ? '' : g.acti[b] ? `<span>İnecek per <b>${seriyle ? h.per.length : '–'}</b></span>${ciftle ? `<span>Çift <b>${h.cift.length}</b></span>` : ''}` : `<span class="${h.toplam >= g.baraj.seri ? 'tamam' : ''}">Per <b>${h.toplam}</b>/${g.baraj.seri}</span><span class="${h.cift.length >= g.baraj.cift ? 'tamam' : ''}">Çift <b>${h.cift.length}</b>/${g.baraj.cift}</span>`;
   const enCok = Math.max(0, g.el.length - 1);
-  const perOlur = oyna && seriyle && h.per.length && h.per.flat().length <= enCok && (g.acti[b] || h.toplam >= g.baraj.seri || h.per.flat().length === enCok);
-  const ciftOlur = oyna && ciftle && h.cift.length && h.cift.flat().length <= enCok && (g.acti[b] || h.cift.length >= g.baraj.cift);
+  const perOlur = yardim ? (oyna && seriyle && h.per.length && h.per.flat().length <= enCok && (g.acti[b] || h.toplam >= g.baraj.seri || h.per.flat().length === enCok)) : (oyna && seriyle);
+  const ciftOlur = yardim ? (oyna && ciftle && h.cift.length && h.cift.flat().length <= enCok && (g.acti[b] || h.cift.length >= g.baraj.cift)) : (oyna && ciftle);
   const okeyIds = g.el.filter(id => tas(id, ok).joker), hepsiTers = okeyIds.length > 0 && okeyIds.every(id => tersOkey.has(id));
   const acisOzet = g.acislar.length ? `<div class="acis-ozet">${g.acislar.map(a => `<span class="acis-rozet ${D.ayar.esli ? 't' + a.s % 2 : ''}"><b>${kac(ISIM(a.s))}</b> ${a.tur === 'cift' ? `${a.deger} çift` : a.deger}</span>`).join('')}${!g.acti[b] ? `<span class="baraj-rozet">Baraj: <b>${g.baraj.seri}</b> / <b>${g.baraj.cift}</b> çift</span>` : ''}</div>` : '';
   const ustS = (b + 2) % 4, solS = (b + 3) % 4, sagS = (b + 1) % 4;
@@ -319,9 +325,9 @@ function ciz() {
     <div class="istaka" style="--sut:${sut}">${raf.map((id, i) => {
       if (id == null) return `<div class="hucre" data-h="${i}"></div>`;
       const isTers = tersOkey.has(id), cevirCls = cevrilenId === id || cevrilenId === 'hepsi' && tas(id, ok).joker ? 'cevir-anim' : '';
-      return `<div class="hucre" data-h="${i}">${tasHtml(id, ok, { ters: isTers, gosterge: g.gosterge, sinif: `el ${inGrup.get(id) || ''} ${id === secili ? 'secili' : ''} ${id === g.cekilen && oyna ? 'cekilen' : ''} ${oyna && !g.sonuc && !isTers && islekMi(id, g.perler, ok, D.ayar.okeyAlma) ? 'islek' : ''} ${cevirCls}`, attr: `data-id="${id}" tabindex="0"` })}</div>`;
+      return `<div class="hucre" data-h="${i}">${tasHtml(id, ok, { ters: isTers, gosterge: yardim ? g.gosterge : null, sinif: `el ${inGrup.get(id) || ''} ${id === secili ? 'secili' : ''} ${id === g.cekilen && oyna ? 'cekilen' : ''} ${yardim && oyna && !g.sonuc && !isTers && islekMi(id, g.perler, ok, D.ayar.okeyAlma) ? 'islek' : ''} ${cevirCls}`, attr: `data-id="${id}" tabindex="0"` })}</div>`;
     }).join('')}</div>
-    <div class="dugmeler"><button data-is="seriDiz">Seri diz</button><button data-is="ciftDiz">Çift diz</button>
+    <div class="dugmeler">${yardim ? '<button data-is="seriDiz">Seri diz</button><button data-is="ciftDiz">Çift diz</button>' : ''}
     ${okeyIds.length ? `<button data-is="okeyCevir" title="Okey taşına çift tıklayarak veya sağ tıklayarak da çevirebilirsin">${hepsiTers ? 'Okeyi düz çevir' : 'Okeyi ters çevir'}</button>` : ''}
     ${oyna && g.hamle ? '<button data-is="geriAl">Geri al</button>' : ''}${oyna && g.yandan != null && !g.hamle ? '<button data-is="geriBirak">Taşı geri bırak</button>' : ''}
     ${ciftle && (ciftOlur || !g.acti[b]) ? `<button class="${ciftOlur ? 'ana' : ''}" data-is="indirCift" ${ciftOlur ? '' : 'disabled'}>${g.acti[b] ? 'Çift indir' : 'Çift aç'}</button>` : ''}
@@ -415,7 +421,7 @@ function kurallarAc() {
   <p><b>Deste biterse:</b> Açan elindekini, açamayan 202 yazar. Kimse açmadıysa puan yazılmaz. Dördü de çift açarsa el iptal olur, yeniden dağıtılır.</p>
   <h3>Ceza</h3><p>Cezalı masada okey atmak, masadaki bir pere işlenebilecek ya da yerdeki okeyin yerine geçebilecek taşı atmak +101 yazar. Ayrıca yandan aldığın taşla elini açarsan o taşı atan oyuncu +101 ceza yer. Eli bitiren son taşta ceza olmaz. Eksik perle açmaya oyun izin vermez, bu yüzden yanlış açma cezası yoktur.</p>
   <h3>Sohbet</h3><p>Sohbette art arda mesaj atan veya aynı mesajı spamlayan oyuncu 1 dakika susturulur.</p>
-  <h3>Nasıl oynanır</h3><p>Taşları sürükle ya da dokunup seç, sonra gideceği yere dokun. Yan yana dizdiğin geçerli perlerin altı çizilir ve toplama girer. Noktalı taşlar işlektir. Elindeki okeyi “Okeyi ters çevir” düğmesiyle, taşa çift tıklayarak ya da sağ tıklayarak ters döndürebilirsin. İndirdiklerini, taş atana kadar geri alabilirsin.</p>
+  <h3>Nasıl oynanır</h3><p>Taşları sürükle ya da dokunup seç, sonra gideceği yere dokun. <b>Yardımlı</b> masada geçerli perlerin altı çizilir, toplam hesaplanır, noktalı işlek taşlar ve <b>G</b> gösterge işareti gösterilir, uygun perler parlar, seri/çift dizme düğmeleri açılır ve işlek/okey atmadan önce uyarı çıkar. <b>Yardımsız</b> masada bu yardımlar kapalıdır; her şey klasik okey gibi sana bırakılır. Elindeki okeyi “Okeyi ters çevir” düğmesiyle, taşa çift tıklayarak ya da sağ tıklayarak ters döndürebilirsin. İndirdiklerini, taş atana kadar geri alabilirsin.</p>
   <div class="satir"><button class="ana" data-is="kapat">Tamam</button></div>`, 'kural');
 }
 function sor(metin, evet, is) {
@@ -430,8 +436,10 @@ function atma(id) {
   if (g.asama === 'cek') return bildir('Önce taş çek.');
   if (id == null) return bildir('Önce ıstakandan bir taş seç.');
   const son = g.el.length === 1, j = tas(id, g.okey).joker, i = islekMi(id, g.perler, g.okey, D.ayar.okeyAlma);
-  if (!son && j) return sor(`Okeyi atıyorsun${D.ayar.cezali ? ' (+101 ceza)' : ''}. Emin misin?`, 'Okeyi at', () => gonder('at', { id }));
-  if (!son && i && D.ayar.cezali) return sor('Bu taş işlek, atarsan +101 ceza yersin.', 'Yine de at', () => gonder('at', { id }));
+  if (yardimVar()) {
+    if (!son && j) return sor(`Okeyi atıyorsun${D.ayar.cezali ? ' (+101 ceza)' : ''}. Emin misin?`, 'Okeyi at', () => gonder('at', { id }));
+    if (!son && i && D.ayar.cezali) return sor('Bu taş işlek, atarsan +101 ceza yersin.', 'Yine de at', () => gonder('at', { id }));
+  }
   secili = null; gonder('at', { id });
 }
 function isleme(id, no, yer) {
@@ -493,7 +501,8 @@ const IS = {
   at: () => atma(secili), hazir: () => gonder('hazir'), yeniden: () => gonder('yeniden'), dondum: () => gonder('dondum'),
   seriDiz: () => { seriDiz(); tak(); ciz(); }, ciftDiz: () => { ciftDiz(); tak(); ciz(); },
   okeyCevir: () => okeyCevir(null),
-  indirSeri: () => gonder('indir', { tur: 'seri', gruplar: hesap().per }), indirCift: () => gonder('indir', { tur: 'cift', gruplar: hesap().cift }),
+  indirSeri: () => gonder('indir', { tur: 'seri', gruplar: hesap().per }),
+  indirCift: () => gonder('indir', { tur: 'cift', gruplar: hesap().cift }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (b && !b.disabled && IS[b.dataset.is]) IS[b.dataset.is](b); });
 
@@ -523,7 +532,7 @@ document.addEventListener('pointermove', e => {
     suruk.oynadi = true;
     const k = suruk.kopya = suruk.kaynak.cloneNode(true); k.classList.add('ucan'); k.style.width = suruk.w + 'px'; k.style.height = suruk.h + 'px'; document.body.append(k);
     suruk.kaynak.classList.add('gitti');
-    if (suruk.id != null) { secili = null; $$('.per').forEach(p => p.classList.toggle('uygun', !!(D.oyun.sira === D.ben && D.oyun.asama === 'oyna' && D.oyun.acti[D.ben] && uyar(suruk.id, D.oyun.perler.find(x => x.no === +p.dataset.per))))); }
+    if (suruk.id != null) { secili = null; $$('.per').forEach(p => p.classList.toggle('uygun', !!(yardimVar() && D.oyun.sira === D.ben && D.oyun.asama === 'oyna' && D.oyun.acti[D.ben] && uyar(suruk.id, D.oyun.perler.find(x => x.no === +p.dataset.per))))); }
   }
   suruk.kopya.style.transform = `translate(${e.clientX - suruk.dx}px,${e.clientY - suruk.dy}px)`;
   const a = altta(e); if (a !== suruk.alt) { suruk.alt?.classList.remove('ustunde'); a?.classList.add('ustunde'); suruk.alt = a; }

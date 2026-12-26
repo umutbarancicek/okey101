@@ -6,13 +6,13 @@ export class Hata extends Error {}
 const olmaz = m => { throw new Hata(m); };
 const ort = s => (s + 2) % 4;
 
-export const VARSAYILAN = { esli: true, katlamali: false, zorKatlama: true, cezali: true, okeyAlma: true, el: 5, sure: 60 };
+export const VARSAYILAN = { esli: true, katlamali: false, zorKatlama: true, yardimli: true, cezali: true, okeyAlma: true, el: 5, sure: 60 };
 
 export function ayarTemizle(a = {}) {
   const sec = (v, l, d) => l.includes(v) ? v : d, b = (v, d) => typeof v === 'boolean' ? v : d;
   return {
     esli: b(a.esli, VARSAYILAN.esli), katlamali: b(a.katlamali, VARSAYILAN.katlamali),
-    zorKatlama: b(a.zorKatlama, VARSAYILAN.zorKatlama),
+    zorKatlama: b(a.zorKatlama, VARSAYILAN.zorKatlama), yardimli: b(a.yardimli, VARSAYILAN.yardimli),
     cezali: b(a.cezali, VARSAYILAN.cezali), okeyAlma: b(a.okeyAlma, VARSAYILAN.okeyAlma),
     el: sec(a.el, [1, 3, 5, 7, 9, 11], VARSAYILAN.el), sure: sec(a.sure, [0, 30, 45, 60, 90], VARSAYILAN.sure),
   };

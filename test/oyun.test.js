@@ -184,6 +184,11 @@ test('katlamalı baraj, tekli ve eşli (rahat / zor)', () => {
   const tekli = O.yeniOyun({ esli: false, katlamali: true, zorKatlama: false });
   tekli.acislar = [{ s: 0, tur: 'seri', deger: 115 }]; tekli.acti[0] = 'seri';
   assert.deepEqual(O.baraj(tekli, 2), { seri: 116, cift: 5 });
+
+  // Yardımlı / yardımsız ayar temizleme
+  assert.equal(O.ayarTemizle({}).yardimli, true);
+  assert.equal(O.ayarTemizle({ yardimli: false }).yardimli, false);
+  assert.equal(O.ayarTemizle({ yardimli: 'x' }).yardimli, true);
 });
 
 test('dört çift eli iptal eder, dağıtan ve el numarası değişmez', () => {
