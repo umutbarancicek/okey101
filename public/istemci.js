@@ -95,8 +95,7 @@ function olaylar(once) {
 // ---------- Taş çizimi ----------
 const SEKIL = ['<circle cx="6" cy="6" r="4"/>', '<path d="M6 1.4 10.6 6 6 10.6 1.4 6z"/>', '<path d="M6 1.6 10.8 10H1.2z"/>', '<rect x="2" y="2" width="8" height="8"/>'];
 const YILDIZ = '<svg class="yildiz" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.8 3.1 6.6 7.1 1-5.2 5 1.3 7.2L12 18.1l-6.3 3.5L7 14.4l-5.2-5 7.1-1z"/></svg>';
-const SAHTE_CERCEVE = '<svg class="sahte-cerceve" viewBox="0 0 44 60" preserveAspectRatio="none" aria-hidden="true"><rect x="2.5" y="2.5" width="39" height="55" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3.2 2.2" opacity=".46"/><rect x="5.2" y="5.2" width="33.6" height="49.6" rx="2.6" fill="none" stroke="currentColor" stroke-width=".75" opacity=".26"/><circle cx="5.5" cy="5.5" r="1.4" fill="currentColor" opacity=".55"/><circle cx="38.5" cy="5.5" r="1.4" fill="currentColor" opacity=".55"/><circle cx="5.5" cy="54.5" r="1.4" fill="currentColor" opacity=".55"/><circle cx="38.5" cy="54.5" r="1.4" fill="currentColor" opacity=".55"/></svg>';
-const SAHTE_AMBLEM = '<svg class="sahte-amblem" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="7.8" r="4.6" fill="currentColor"/><circle cx="14" cy="20.2" r="4.6" fill="currentColor"/><circle cx="7.8" cy="14" r="4.6" fill="currentColor"/><circle cx="20.2" cy="14" r="4.6" fill="currentColor"/><rect x="9.5" y="9.5" width="9" height="9" rx="2" fill="currentColor"/><circle cx="14" cy="14" r="3.6" fill="#fffdf6" stroke="currentColor" stroke-width="1.4"/><circle cx="14" cy="14" r="1.3" fill="currentColor"/></svg>';
+const SAHTE_YILDIZ = '<svg class="sahte-yildiz" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 2.6 17.5 10l8.1.9-6 5.5 1.6 8-7.2-4-7.2 4 1.6-8-6-5.5 8.1-.9Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="7.5" y1="28.2" x2="20.5" y2="28.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const TERS_DESEN = '<svg class="ters-desen" viewBox="0 0 44 60" aria-hidden="true"><rect x="4" y="4" width="36" height="52" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".42"/><rect x="7" y="7" width="30" height="46" rx="2.5" fill="none" stroke="currentColor" stroke-width=".9" stroke-dasharray="2.6 2.2" opacity=".32"/><circle cx="22" cy="30" r="10.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".3"/><path d="m22 22 2.2 4.8 5.2.7-3.8 3.6.9 5.2L22 33.8l-4.5 2.5.9-5.2-3.8-3.6 5.2-.7z" fill="currentColor" opacity=".34"/></svg>';
 function tasHtml(id, okey, { sinif = '', yerine = null, attr = '', ters = false, gosterge = null, ipucuMetin = null } = {}) {
   const t = okey ? tas(id, okey) : tas(id, { n: 0, c: 0 });
@@ -109,9 +108,10 @@ function tasHtml(id, okey, { sinif = '', yerine = null, attr = '', ters = false,
     return `<span class="tas joker ters ${sinif}" ${attr} title="${ip}" role="img" aria-label="${adT}">${TERS_DESEN}</span>`;
   }
   const ad = okey ? tasAdi(id, okey) + (yerineAd ? `, ${yerineAd} yerine` : '') + (gost ? ', gösterge' : '') : '';
-  const ipucu = ipucuMetin ?? (t.sahte ? `Sahte okey (${ad})` : gost ? 'Gösterge (yanına 1 taş koyarak çift açabilirsin)' : joker && attr ? 'Çift tıkla veya sağ tıkla: ters çevir' : '');
+  const sahteYerine = t.sahte && okey ? tasAdi(id101(c, n), { n: 0, c: 9 }) : '';
+  const ipucu = ipucuMetin ?? (t.sahte ? `Sahte okey${sahteYerine ? ` (${sahteYerine})` : ''}` : gost ? 'Gösterge (yanına 1 taş koyarak çift açabilirsin)' : joker && attr ? 'Çift tıkla veya sağ tıkla: ters çevir' : '');
   const rozet = gost ? '<i class="g-rozet" aria-hidden="true">G</i>' : '';
-  const ic = t.sahte ? `${SAHTE_CERCEVE}<b>${n}</b>${SAHTE_AMBLEM}` : `${rozet}<b>${n}</b>${joker ? YILDIZ : `<svg class="sekil" viewBox="0 0 12 12" aria-hidden="true">${SEKIL[c]}</svg>`}`;
+  const ic = t.sahte ? SAHTE_YILDIZ : `${rozet}<b>${n}</b>${joker ? YILDIZ : `<svg class="sekil" viewBox="0 0 12 12" aria-hidden="true">${SEKIL[c]}</svg>`}`;
   return `<span class="tas r${c} ${joker ? 'joker' : ''} ${t.sahte ? 'sahte' : ''} ${gost ? 'gosterge-tas' : ''} ${sinif}" ${attr} ${ipucu ? `title="${ipucu}"` : ''} role="img" aria-label="${ad}">${ic}</span>`;
 }
 const id101 = (c, n) => c * 26 + n - 1;
@@ -402,7 +402,7 @@ function sonucCiz() {
 function kurallarAc() {
   const a = D?.ayar;
   pencereAc(`<h2>101 kuralları</h2>${a ? `<p><b>Bu masa:</b> ${AYAR_METIN(a)}, yerdeki okeyi alma ${a.okeyAlma ? 'var' : 'yok'}.</p>` : ''}
-  <h3>Dağıtım ve okey</h3><p>106 taş var. Herkese 21, başlayana 22 taş gelir. Göstergenin aynı renkte bir büyüğü okeydir; gösterge 13 ise okey o rengin 1’idir. Okey her taşın yerine geçer. Sahte okey (çerçeveli ve çiçek amblemli taş) joker değildir, yalnızca okey olan taşın sayısını ve rengini alır.</p>
+  <h3>Dağıtım ve okey</h3><p>106 taş var. Herkese 21, başlayana 22 taş gelir. Göstergenin aynı renkte bir büyüğü okeydir; gösterge 13 ise okey o rengin 1’idir. Okey her taşın yerine geçer. Sahte okey (sayısız, içi boş yıldızlı taş) joker değildir, yalnızca okey olan taşın sayısını ve rengini alır.</p>
   <h3>Sıra</h3><p>Desteden ya da solundakinin attığından bir taş alırsın, sonra bir taş atarsın. Başlayan taş çekmeden atar. Yandan aldığın taşı aynı tur kullanmak zorundasın; olmazsa cezasız geri bırakır, desteden çekersin.</p>
   <h3>Perler</h3><ul><li><b>Seri:</b> aynı renkten sıralı en az üç taş. 12-13-1 olmaz.</li><li><b>Grup:</b> aynı sayıdan farklı renkte üç ya da dört taş.</li><li><b>Çift:</b> birbirinin aynısı iki taş. Göstergenin eldeki eşi (<b>G</b> işaretli) yanına herhangi 1 taş konarak 1 çift sayılır.</li></ul>
   <h3>El açma</h3><p>Perlerin toplamı en az 101 olmalı ya da en az 5 çiftin bulunmalı. Okey, yerine geçtiği taşın sayısı kadar sayılır ve masada kapalı (ters) durur. <b>Katlamalı</b> masada her açış masadaki önceki en yüksek açışı geçmelidir (120 ile açıldıysa 121, 5 çift açıldıysa 6). Eşli masada iki seçenek vardır: <b>Zor katlamalı</b>da eşin açmış olsa bile onun elini dahil geçmen gerekir; <b>Eş açınca 101 yeter</b>de eşin henüz açmadıysa rakibin açışını geçersin, eşin açtıysa 101 ya da 5 çift yeter. Tek taş hariç bütün elini bir kerede indirebiliyorsan baraja bakılmaz.</p>
