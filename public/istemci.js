@@ -109,7 +109,7 @@ function tasHtml(id, okey, { sinif = '', yerine = null, attr = '', ters = false,
     return `<span class="tas joker ters ${sinif}" ${attr} title="${ip}" role="img" aria-label="${adT}">${TERS_DESEN}</span>`;
   }
   const ad = okey ? tasAdi(id, okey) + (yerineAd ? `, ${yerineAd} yerine` : '') + (gost ? ', gösterge' : '') : '';
-  const ipucu = ipucuMetin ?? (t.sahte ? `Sahte okey (${ad})` : gost ? 'Gösterge (tek başına çift sayılır)' : joker && attr ? 'Çift tıkla veya sağ tıkla: ters çevir' : '');
+  const ipucu = ipucuMetin ?? (t.sahte ? `Sahte okey (${ad})` : gost ? 'Gösterge (yanına 1 taş koyarak çift açabilirsin)' : joker && attr ? 'Çift tıkla veya sağ tıkla: ters çevir' : '');
   const rozet = gost ? '<i class="g-rozet" aria-hidden="true">G</i>' : '';
   const ic = t.sahte ? `${SAHTE_CERCEVE}<b>${n}</b>${SAHTE_AMBLEM}` : `${rozet}<b>${n}</b>${joker ? YILDIZ : `<svg class="sekil" viewBox="0 0 12 12" aria-hidden="true">${SEKIL[c]}</svg>`}`;
   return `<span class="tas r${c} ${joker ? 'joker' : ''} ${t.sahte ? 'sahte' : ''} ${gost ? 'gosterge-tas' : ''} ${sinif}" ${attr} ${ipucu ? `title="${ipucu}"` : ''} role="img" aria-label="${ad}">${ic}</span>`;
@@ -213,7 +213,7 @@ function rafUyarla() {
     if (k?.key === key) { raf = k.raf; tersOkey = new Set(Array.isArray(k.ters) ? k.ters : []); }
     else {
       raf = []; tersOkey = new Set(); seriDiz();
-      if (g.el.some(id => gostergeEsiMi(id, g.gosterge, g.okey))) bildir('Elinde gösterge var! Çift açarken tek başına çift sayılır.');
+      if (g.el.some(id => gostergeEsiMi(id, g.gosterge, g.okey))) bildir('Elinde gösterge var! Yanına herhangi 1 taş koyarak çift açabilirsin.');
     }
   }
   raf = Array.from({ length: HUCRE }, (_, i) => raf[i] ?? null).map(i => g.el.includes(i) ? i : null);
@@ -404,7 +404,7 @@ function kurallarAc() {
   pencereAc(`<h2>101 kuralları</h2>${a ? `<p><b>Bu masa:</b> ${AYAR_METIN(a)}, yerdeki okeyi alma ${a.okeyAlma ? 'var' : 'yok'}.</p>` : ''}
   <h3>Dağıtım ve okey</h3><p>106 taş var. Herkese 21, başlayana 22 taş gelir. Göstergenin aynı renkte bir büyüğü okeydir; gösterge 13 ise okey o rengin 1’idir. Okey her taşın yerine geçer. Sahte okey (çerçeveli ve çiçek amblemli taş) joker değildir, yalnızca okey olan taşın sayısını ve rengini alır.</p>
   <h3>Sıra</h3><p>Desteden ya da solundakinin attığından bir taş alırsın, sonra bir taş atarsın. Başlayan taş çekmeden atar. Yandan aldığın taşı aynı tur kullanmak zorundasın; olmazsa cezasız geri bırakır, desteden çekersin.</p>
-  <h3>Perler</h3><ul><li><b>Seri:</b> aynı renkten sıralı en az üç taş. 12-13-1 olmaz.</li><li><b>Grup:</b> aynı sayıdan farklı renkte üç ya da dört taş.</li><li><b>Çift:</b> birbirinin aynısı iki taş. Göstergenin eldeki eşi (<b>G</b> işaretli) tek başına 1 çift sayılır.</li></ul>
+  <h3>Perler</h3><ul><li><b>Seri:</b> aynı renkten sıralı en az üç taş. 12-13-1 olmaz.</li><li><b>Grup:</b> aynı sayıdan farklı renkte üç ya da dört taş.</li><li><b>Çift:</b> birbirinin aynısı iki taş. Göstergenin eldeki eşi (<b>G</b> işaretli) yanına herhangi 1 taş konarak 1 çift sayılır.</li></ul>
   <h3>El açma</h3><p>Perlerin toplamı en az 101 olmalı ya da en az 5 çiftin bulunmalı. Okey, yerine geçtiği taşın sayısı kadar sayılır ve masada kapalı (ters) durur. <b>Katlamalı</b> masada her açış masadaki önceki en yüksek açışı geçmelidir (120 ile açıldıysa 121, 5 çift açıldıysa 6). Eşli masada iki seçenek vardır: <b>Zor katlamalı</b>da eşin açmış olsa bile onun elini dahil geçmen gerekir; <b>Eş açınca 101 yeter</b>de eşin henüz açmadıysa rakibin açışını geçersin, eşin açtıysa 101 ya da 5 çift yeter. Tek taş hariç bütün elini bir kerede indirebiliyorsan baraja bakılmaz.</p>
   <h3>Açtıktan sonra</h3><p>Yeni per indirebilir, masadaki bütün serilere ve gruplara taş işleyebilirsin. Çift açan yeni per indiremez; taş işler ve çift indirir. Masada çift açan biri varsa seri açanlar da çift indirebilir.</p>
   <p><b>Yerdeki okey:</b> Okeyin yerine geçtiği taş sendeyse değiştirip okeyi alırsın. Grupta bunun için dört taşın da yerde olması gerekir.</p>

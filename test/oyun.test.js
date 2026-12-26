@@ -134,16 +134,18 @@ test('yandan taş alıp açarsa atan kişi +101 ceza yer; geri alınca ceza kalk
   assert.equal(g2.faul[0], 0);
 });
 
-test('gösterge tek başına çift sayılır ve çift açılabilir', () => {
+test('gösterge yanına 1 taş konarak çift sayılır ve çift açılabilir', () => {
   const gost = T(0, 4), gostEsi = T(0, 4, 1); // okey kırmızı 5, gösterge kırmızı 4
   assert.equal(K.gostergeEsiMi(gostEsi, gost, okey), true);
   assert.equal(K.gostergeEsiMi(T(1, 4), gost, okey), false);
-  assert.ok(K.ciftMi([gostEsi], okey, gost));
-  assert.equal(K.ciftMi([gostEsi], okey, null), null);
-  const ciftler = [[T(1, 1), T(1, 1, 1)], [T(1, 2), T(1, 2, 1)], [T(1, 3), T(1, 3, 1)], [T(1, 6), T(1, 6, 1)], [gostEsi]];
+  assert.equal(K.ciftMi([gostEsi], okey, gost), null, 'tek başına olmaz, yanına 1 taş gerekir');
+  assert.ok(K.ciftMi([gostEsi, T(2, 13)], okey, gost));
+  assert.equal(K.ciftMi([gostEsi, T(2, 13)], okey, null), null);
+  const ciftler = [[T(1, 1), T(1, 1, 1)], [T(1, 2), T(1, 2, 1)], [T(1, 3), T(1, 3, 1)], [T(1, 6), T(1, 6, 1)], [gostEsi, T(2, 13)]];
   const e = D(); e[0] = [...ciftler.flat(), T(2, 9)];
   const g = kur({}, e); g.gosterge = gost;
-  assert.equal(K.enIyiCiftler([...ciftler.flat(), J], okey, { gosterge: gost }).ciftler.length, 5);
+  assert.equal(K.enIyiCiftler(ciftler.flat(), okey, { gosterge: gost }).ciftler.length, 5);
+  assert.equal(K.enIyiCiftler([...ciftler.flat(), J, T(2, 9)], okey, { gosterge: gost }).ciftler.length, 6);
   O.indir(g, 0, 'cift', ciftler);
   assert.equal(g.acti[0], 'cift');
 });

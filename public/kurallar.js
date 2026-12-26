@@ -71,15 +71,15 @@ export function gostergeEsiMi(id, gosterge, okey) {
   return !t.joker && !t.sahte && t.n === g.n && t.c === g.c;
 }
 
-/** İki taş çift mi? Okey her taşla çift olur; göstergenin eşi tek başına çift sayılır. */
+/** İki taş çift mi? Okey her taşla çift olur; göstergenin eşi de yanına herhangi 1 taş konarak çift olur. */
 export function ciftMi(ids, okey, gosterge = null) {
-  if (ids.length === 1 && gostergeEsiMi(ids[0], gosterge, okey)) {
-    const t = tas(ids[0], okey);
-    return { tip: 'cift', taslar: [{ id: t.id, n: t.n, c: t.c, joker: false, gosterge: true }], deger: 0 };
-  }
   if (ids.length !== 2) return null;
   const [a, b] = ids.map(i => tas(i, okey));
-  if (!(a.joker || b.joker || (a.n === b.n && a.c === b.c))) return null;
+  const ag = gostergeEsiMi(ids[0], gosterge, okey), bg = gostergeEsiMi(ids[1], gosterge, okey);
+  if (!(a.joker || b.joker || ag || bg || (a.n === b.n && a.c === b.c))) return null;
+  if ((ag || bg) && !a.joker && !b.joker && !(a.n === b.n && a.c === b.c)) {
+    return { tip: 'cift', taslar: [{ id: a.id, n: a.n, c: a.c, joker: false, gosterge: ag }, { id: b.id, n: b.n, c: b.c, joker: false, gosterge: bg }], deger: 0 };
+  }
   const r = a.joker ? b : a;
   return { tip: 'cift', taslar: [a, b].map(t => ({ id: t.id, n: r.n, c: r.c, joker: t.joker })), deger: 0 };
 }
@@ -191,13 +191,13 @@ export function enIyiPerler(ids, okey, { sart = null, bitir = false } = {}) {
   return { perler, deger, sartOldu: sart == null || perler.some(p => p.includes(sart)) };
 }
 
-/** Eldeki en çok çift. Okeyler en son, en yüksek tek taşla eşlenir. Gösterge tek başına çift sayılır. */
+/** Eldeki en çok çift. Okeyler ve gösterge eşi en yüksek tek taşla eşlenir. */
 export function enIyiCiftler(ids, okey, { sart = null, gosterge = null } = {}) {
-  const m = new Map(), jok = [], ciftler = [];
+  const m = new Map(), jok = [], gost = [], ciftler = [];
   for (const id of ids) {
     const t = tas(id, okey);
     if (t.joker) { jok.push(id); continue; }
-    if (gostergeEsiMi(id, gosterge, okey)) { ciftler.push([id]); continue; }
+    if (gostergeEsiMi(id, gosterge, okey)) { gost.push(id); continue; }
     const k = t.n * 4 + t.c;
     if (!m.has(k)) m.set(k, []);
     m.get(k).push(id);
@@ -206,6 +206,8 @@ export function enIyiCiftler(ids, okey, { sart = null, gosterge = null } = {}) {
   // Sahte okey dahil aynı kimlikten en fazla iki taş çift olur, artan teke düşer.
   for (const a of m.values()) { while (a.length >= 2) ciftler.push([a.shift(), a.shift()]); tek.push(...a); }
   tek.sort((a, b) => (b === sart) - (a === sart) || tas(b, okey).n - tas(a, okey).n);
+  while (gost.length && tek.length) ciftler.push([gost.shift(), tek.shift()]);
   while (jok.length && tek.length) ciftler.push([tek.shift(), jok.shift()]);
+  while (gost.length && jok.length) ciftler.push([gost.shift(), jok.shift()]);
   return { ciftler, sartOldu: sart == null || ciftler.some(p => p.includes(sart)) };
 }
