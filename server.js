@@ -18,7 +18,7 @@ const KOPUK = 15000 / HIZ, ARA = 45000 / HIZ, BASLA = 3000 / HIZ, EK = 30000, OM
 // ---------- Sayfa dosyaları ----------
 const DOSYA = {
   '/index.html': 'text/html', '/stil.css': 'text/css', '/istemci.js': 'text/javascript',
-  '/kurallar.js': 'text/javascript', '/simge.svg': 'image/svg+xml',
+  '/kurallar.js': 'text/javascript', '/simge.svg': 'image/svg+xml', '/ortam.mp3': 'audio/mpeg',
 };
 const sunucu = http.createServer(async (req, res) => {
   const yol = req.url.split('?')[0];
@@ -27,11 +27,25 @@ const sunucu = http.createServer(async (req, res) => {
   if (req.method !== 'GET' || !DOSYA[ad]) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Sayfa bulunamadı'); }
   try {
     const b = await readFile(path.join(KOK, 'public', ad));
-    res.writeHead(200, {
-      'content-type': DOSYA[ad] + '; charset=utf-8', 'cache-control': 'no-cache',
+    const sesMi = ad.endsWith('.mp3');
+    const hdr = {
+      'content-type': DOSYA[ad] + (sesMi ? '' : '; charset=utf-8'),
+      'cache-control': sesMi ? 'public, max-age=86400' : 'no-cache',
       'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
       'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' ws: wss:; frame-ancestors 'none'",
-    });
+    };
+    if (sesMi) {
+      hdr['accept-ranges'] = 'bytes';
+      const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (rg) {
+        const s = rg[1] ? Number(rg[1]) : 0, e = rg[2] ? Math.min(Number(rg[2]), b.length - 1) : b.length - 1;
+        if (s > e || s >= b.length) { res.writeHead(416, { 'content-range': `bytes */${b.length}` }); return res.end(); }
+        res.writeHead(206, { ...hdr, 'content-range': `bytes ${s}-${e}/${b.length}`, 'content-length': e - s + 1 });
+        return res.end(b.subarray(s, e + 1));
+      }
+      hdr['content-length'] = b.length;
+    }
+    res.writeHead(200, hdr);
     res.end(b);
   } catch { res.writeHead(500); res.end(); }
 });

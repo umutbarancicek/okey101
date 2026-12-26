@@ -12,7 +12,7 @@ const HAZIR = ['Hadi be!', 'Eline sağlık', 'Çaylar benden', 'Yok artık', 'Ta
 const katlamaMetin = a => !a.katlamali ? 'katlamasız' : a.esli ? (a.zorKatlama !== false ? 'zor katlamalı' : 'katlamalı (eşte 101)') : 'katlamalı';
 const AYAR_METIN = a => [a.esli ? 'Eşli' : 'Tekli', katlamaMetin(a), `${a.el} el`, a.sure ? `${a.sure} sn` : 'süresiz', a.cezali ? 'cezalı' : 'cezasız'].join(', ');
 
-let D = null, sohbetler = [], sohbetAcik = false, okunmadi = 0, balon = {}, ses = depo.al('ses', true);
+let D = null, sohbetler = [], sohbetAcik = false, okunmadi = 0, balon = {}, ses = depo.al('ses', true), ortam = false, ortamSes = null;
 let masaKod = /^\/m\/([A-Za-z0-9]{5})$/.exec(location.pathname)?.[1].toUpperCase() || null;
 let raf = [], rafKey = '', secili = null, sonOlay = 0, bitis = 0, suruk = null, bekleyen = false, sonucGoster = '', eskiMasa = new Set(), uyarildi = -1;
 let tersOkey = new Set(), cevrilenId = null, sonBaslaSn = -1;
@@ -52,7 +52,7 @@ const GELEN = {
     sohbetCiz();
   },
   bilgi(d) { bildir(d.metin); },
-  ayrildi(d) { depo.sil('masa:' + masaKod); D = null; masaKod = null; history.replaceState(null, '', '/'); if (pencere.open) pencere.close(); girisCiz(); if (d.neden) bildir(d.neden); },
+  ayrildi(d) { ortam = false; ortamSes?.pause(); depo.sil('masa:' + masaKod); D = null; masaKod = null; history.replaceState(null, '', '/'); if (pencere.open) pencere.close(); girisCiz(); if (d.neden) bildir(d.neden); },
   hata(d) {
     bildir(d.metin, 'hata');
     if (d.kod === 'yok') { depo.sil('masa:' + masaKod); masaKod = null; D = null; history.replaceState(null, '', '/'); girisCiz(); }
@@ -300,7 +300,7 @@ function ciz() {
   const acisOzet = g.acislar.length ? `<div class="acis-ozet">${g.acislar.map(a => `<span class="acis-rozet ${D.ayar.esli ? 't' + a.s % 2 : ''}"><b>${kac(ISIM(a.s))}</b> ${a.tur === 'cift' ? `${a.deger} çift` : a.deger}</span>`).join('')}${!g.acti[b] ? `<span class="baraj-rozet">Baraj: <b>${g.baraj.seri}</b> / <b>${g.baraj.cift}</b> çift</span>` : ''}</div>` : '';
   const ustS = (b + 2) % 4, solS = (b + 3) % 4, sagS = (b + 1) % 4;
   kok.innerHTML = `<div class="oyun">
-  <header><b>${g.elNo}. el<small>/${D.ayar.el}</small></b><span class="ozet">${AYAR_METIN(D.ayar)}</span><nav><button data-is="puan">Puan</button><button data-is="kurallar">Kurallar</button><button data-is="ses" aria-pressed="${ses}">${ses ? 'Ses açık' : 'Ses kapalı'}</button><button data-is="sohbet">Sohbet${okunmadi ? ` <i class="rozet">${okunmadi}</i>` : ''}</button><button data-is="kalkSor">Kalk</button></nav></header>
+  <header><b>${g.elNo}. el<small>/${D.ayar.el}</small></b><span class="ozet">${AYAR_METIN(D.ayar)}</span><nav><button data-is="puan">Puan</button><button data-is="kurallar">Kurallar</button><button data-is="ortam" aria-pressed="${ortam}">${ortam ? 'Ortam açık' : 'Ortam sesi'}</button><button data-is="ses" aria-pressed="${ses}">${ses ? 'Ses açık' : 'Ses kapalı'}</button><button data-is="sohbet">Sohbet${okunmadi ? ` <i class="rozet">${okunmadi}</i>` : ''}</button><button data-is="kalkSor">Kalk</button></nav></header>
   <div class="masa">
     ${koseAtikHtml(ustS, 'au', `${kac(D.koltuk[ustS].ad)} attı`)}
     ${oyuncuHtml(ustS, 'ust')}
@@ -477,6 +477,16 @@ const IS = {
   sohbet: () => { sohbetAcik = !sohbetAcik; okunmadi = 0; const e = $('#sohbet'); e.hidden = !sohbetAcik; sohbetCiz(true); $('.rozet')?.remove(); if (sohbetAcik && matchMedia('(hover:hover)').matches) $('#mesaj').focus(); },
   hazirMesaj: e => gonder('sohbet', { metin: e.textContent }),
   ses: () => { ses = !ses; depo.koy('ses', ses); ciz(); tak(); },
+  ortam: () => {
+    ortam = !ortam;
+    if (ortam) {
+      if (!ortamSes) { ortamSes = new Audio('/ortam.mp3'); ortamSes.loop = true; ortamSes.volume = 0.35; }
+      ortamSes.play().catch(() => { ortam = false; bildir('Ortam sesi açılamadı.', 'hata'); ciz(); });
+    } else {
+      ortamSes?.pause();
+    }
+    ciz();
+  },
   puan: () => pencereAc(`<h2>Puan tablosu</h2>${D.oyun.tablo.length ? puanTablo() : '<p>Henüz biten el yok.</p>'}<div class="satir"><button class="ana" data-is="kapat">Tamam</button></div>`),
   kalk: () => gonder('kalk'), kalkSor: () => sor('Kalkarsan yerine bilgisayar geçer.', 'Masadan kalk', () => gonder('kalk')),
   cek: () => gonder('cek'), yandan: () => gonder('yandanAl'), geriAl: () => gonder('geriAl'), geriBirak: () => gonder('geriBirak'),
