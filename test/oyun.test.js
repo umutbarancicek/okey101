@@ -42,6 +42,18 @@ test('işleme ve okey alma', () => {
   assert.equal(g.taslar.find(t => t.joker).c, 3);
   assert.equal(K.okeyAlinir(T(3, 9), g, okey), 2);
   assert.equal(K.islenir(T(3, 9), g, okey), null, 'dörtlü grup dolu');
+  // Çifte okey ile açıldıysa eş taşla yerdeki okey alınabilir
+  const cf = { no: 9, s: 1, ...K.ciftMi([T(2, 13), J], okey) };
+  assert.equal(K.okeyAlinir(T(2, 13, 1), cf, okey), 1);
+  assert.equal(K.okeyAlinir(T(0, 13), cf, okey), -1);
+  assert.equal(K.okeyAlinir(J2, cf, okey), -1);
+  assert.equal(K.islekMi(T(2, 13, 1), [cf], okey, true), true);
+  assert.equal(K.islekMi(T(2, 13, 1), [cf], okey, false), false);
+  const g2 = kur({ okeyAlma: true }, [[T(2, 13, 1), T(0, 1)], [T(0, 2)], [T(0, 3)], [T(0, 4)]]);
+  g2.acti = ['seri', 'cift', null, null]; g2.perler = [cf];
+  O.tasIsle(g2, 0, T(2, 13, 1), 9);
+  assert.ok(g2.eller[0].includes(J), 'okey ele geçmeli');
+  assert.equal(g2.perler[0].taslar.every(t => !t.joker), true, 'çiftte okey kalmamalı');
 });
 
 // Küçük ellerde kaba kuvvetle karşılaştır

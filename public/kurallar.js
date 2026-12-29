@@ -114,7 +114,12 @@ export function isle(id, per, okey, yer) {
 /** Bu taşla yerdeki okey alınabilir mi? Perdeki sırayı döndürür, yoksa -1. */
 export function okeyAlinir(id, per, okey) {
   const t = tas(id, okey);
-  if (t.joker || per.tip === 'cift') return -1;
+  if (t.joker) return -1;
+  if (per.tip === 'cift') {
+    const j = per.taslar.findIndex(x => x.joker), r = per.taslar.find(x => !x.joker);
+    if (j < 0 || !r || r.n !== t.n || r.c !== t.c) return -1;
+    return j;
+  }
   if (per.tip === 'seri') return per.taslar.findIndex(x => x.joker && x.n === t.n && x.c === t.c);
   // Grupta okeyin hangi renk olduğu ancak dört taş tamamken belli olur.
   if (per.taslar.length < 4 || per.taslar[0].n !== t.n || per.taslar.some(x => !x.joker && x.c === t.c)) return -1;
