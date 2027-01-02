@@ -81,7 +81,7 @@ function gorunum(m, s) {
   if (g) {
     const son = !!g.sonuc;
     v.oyun = {
-      elNo: g.elNo, dagitan: g.dagitan, okey: g.okey, gosterge: g.gosterge, deste: g.deste.length, el: g.eller[s],
+      elNo: g.elNo, dagitan: g.dagitan, okey: g.okey, gosterge: g.gosterge, gostergeCift: g.gostergeCiftId != null && g.eller[s].includes(g.gostergeCiftId) ? g.gostergeCiftId : null, deste: g.deste.length, el: g.eller[s],
       adet: g.eller.map(x => x.length), atik: g.atik.map(a => a.slice(-1)), atikAdet: g.atik.map(a => a.length),
       perler: g.perler, acti: g.acti, acislar: g.acislar, faul: g.faul, sira: g.sira, asama: g.asama,
       yandan: g.sira === s ? g.yandan : null, yanYok: g.yanYok, hamle: g.hamle, cekilen: g.sira === s ? g.cekilen : null, baraj: O.baraj(g, s),
